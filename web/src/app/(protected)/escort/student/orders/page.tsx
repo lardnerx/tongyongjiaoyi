@@ -56,7 +56,7 @@ export default function StudentOrdersPage() {
       <div className="mx-auto max-w-md space-y-4">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold">我的订单</h1>
-          <Button variant="ghost" onClick={() => router.push("/escort/student")}>返回</Button>
+          <Button variant="ghost" onClick={() => router.push("/services")}>返回</Button>
         </div>
 
         {isLoading && <p className="text-gray-500">加载中...</p>}

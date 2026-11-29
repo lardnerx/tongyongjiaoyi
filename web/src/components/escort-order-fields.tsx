@@ -20,7 +20,7 @@ interface EscortOrderFieldsProps {
 
 /**
  * 陪驾下单的共性字段：车型（含单价）、服务时长（可增减）、预估价格。
- * 实时叫车与预约叫车共用，保证两页除预约时间外保持一致。
+ * 陪驾叫车与预约叫车共用，保证两页除预约时间外保持一致。
  */
 export function EscortOrderFields({
   carType,

@@ -11,7 +11,7 @@ export default function FriendsPage() {
   const router = useRouter();
   const { activeRole } = useAuthStore();
   // 返回陪驾个人主页（教练角色仍回控制台）
-  const backHref = activeRole === "supplier" ? "/dashboard" : "/escort/student";
+  const backHref = activeRole === "supplier" ? "/dashboard" : "/services";
   const [tab, setTab] = useState<"friends" | "requests">("friends");
 
   const { data: friends, isLoading: friendsLoading } = useFriends();

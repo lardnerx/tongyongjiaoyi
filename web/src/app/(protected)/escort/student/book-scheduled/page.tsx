@@ -66,6 +66,23 @@ export default function BookScheduledPage() {
       <div className="mx-auto max-w-md space-y-4">
         <h1 className="text-2xl font-bold">预约叫车</h1>
 
+        {/* 叫车方式：默认预约叫车，可切回陪驾叫车 */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium">叫车方式</label>
+          <select
+            className="w-full rounded-md border border-gray-300 bg-white p-2"
+            value="SCHEDULED"
+            onChange={(e) => {
+              if (e.target.value === "REALTIME") {
+                router.push("/escort/student/book-instant");
+              }
+            }}
+          >
+            <option value="REALTIME">陪驾叫车</option>
+            <option value="SCHEDULED">预约叫车</option>
+          </select>
+        </div>
+
         {!scheduledResp && (
           <>
             <div className="space-y-2">
@@ -113,7 +130,7 @@ export default function BookScheduledPage() {
               {createOrder.isPending ? "提交中..." : "查找司机"}
             </Button>
 
-            <Button variant="ghost" className="w-full" onClick={() => router.push("/escort/student")}>
+            <Button variant="ghost" className="w-full" onClick={() => router.push("/services")}>
               返回
             </Button>
           </>
@@ -147,7 +164,7 @@ export default function BookScheduledPage() {
                 )}
               </div>
             </div>
-            <Button variant="ghost" className="w-full" onClick={() => router.push("/escort/student")}>
+            <Button variant="ghost" className="w-full" onClick={() => router.push("/services")}>
               返回
             </Button>
           </div>

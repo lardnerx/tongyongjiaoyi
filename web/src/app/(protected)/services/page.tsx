@@ -20,9 +20,9 @@ export default function ServicesPage() {
   const { user, activeRole, logout } = useAuthStore();
 
   const escortHref =
-    activeRole === "supplier" ? "/escort/coach" : "/escort/student";
-  // 个人主页：学员进入陪驾个人主页，教练仍回控制台
-  const homeHref = activeRole === "supplier" ? "/dashboard" : "/escort/student";
+    activeRole === "supplier" ? "/escort/coach" : "/escort/student/book-instant";
+  // 个人主页：学员个人页已取消，仅教练保留控制台入口
+  const homeHref = "/dashboard";
 
   const services: ServiceItem[] = [
     {
@@ -52,7 +52,7 @@ export default function ServicesPage() {
     {
       key: "escort",
       name: "陪驾",
-      description: "实时或预约陪驾，专业司机上门",
+      description: "陪驾叫车或预约叫车，专业司机上门",
       href: escortHref,
       icon: (
         <svg
@@ -282,9 +282,11 @@ export default function ServicesPage() {
         </div>
 
         <div className="flex items-center justify-center gap-4">
-          <Button variant="link" className="text-sm" onClick={() => router.push(homeHref)}>
-            个人主页
-          </Button>
+          {activeRole === "supplier" && (
+            <Button variant="link" className="text-sm" onClick={() => router.push(homeHref)}>
+              个人主页
+            </Button>
+          )}
           <Button variant="link" className="text-sm" onClick={() => router.push("/profile")}>
             我的
           </Button>

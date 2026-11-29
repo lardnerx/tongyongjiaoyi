@@ -48,7 +48,24 @@ export default function BookInstantPage() {
   return (
     <div className="min-h-screen bg-gray-50 p-4">
       <div className="mx-auto max-w-md space-y-4">
-        <h1 className="text-2xl font-bold">实时叫车</h1>
+        <h1 className="text-2xl font-bold">陪驾叫车</h1>
+
+        {/* 叫车方式：默认陪驾叫车，可切换为预约叫车 */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium">叫车方式</label>
+          <select
+            className="w-full rounded-md border border-gray-300 bg-white p-2"
+            value="REALTIME"
+            onChange={(e) => {
+              if (e.target.value === "SCHEDULED") {
+                router.push("/escort/student/book-scheduled");
+              }
+            }}
+          >
+            <option value="REALTIME">陪驾叫车</option>
+            <option value="SCHEDULED">预约叫车</option>
+          </select>
+        </div>
 
         <div className="space-y-2">
           <label className="text-sm font-medium">选择上车地点</label>
@@ -68,7 +85,7 @@ export default function BookInstantPage() {
           {submitting ? "下单中..." : "立即叫车"}
         </Button>
 
-        <Button variant="ghost" className="w-full" onClick={() => router.push("/escort/student")}>
+        <Button variant="ghost" className="w-full" onClick={() => router.push("/services")}>
           返回
         </Button>
       </div>

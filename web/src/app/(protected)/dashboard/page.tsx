@@ -108,7 +108,7 @@ export default function DashboardPage() {
           {activeRole === "demander" && (
             <>
               <Button onClick={() => router.push("/escort/student/book-instant")}>
-                实时叫车
+                陪驾叫车
               </Button>
               <Button variant="outline" onClick={() => router.push("/escort/student/book-scheduled")}>
                 预约叫车
