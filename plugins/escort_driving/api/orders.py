@@ -63,8 +63,9 @@ class CreateOrderRequest(BaseModel):
     title: str | None = None
     description: str | None = None
     remark: str | None = None
-    # 应急服务单：补胎/搭电（数量为次）、充电（数量为分钟）
+    # 应急/上门服务单：补胎/搭电（数量为次）、充电（数量为分钟）、家政（数量为小时）
     service_type: str | None = None
+    service_item: str | None = None
     service_quantity: float | None = None
 
 
@@ -96,9 +97,10 @@ class OrderInfo(BaseModel):
     assigned_resource_name: str | None = None
     claimed_at: str | None = None
     remark: str | None = None
-    # 应急服务单字段（非服务单为空）：服务类型/名称/数量/金额
+    # 应急/上门服务单字段（非服务单为空）：服务类型/名称/项目/数量/金额
     service_type: str | None = None
     service_name: str | None = None
+    service_item: str | None = None
     service_quantity: float | None = None
     service_amount: float | None = None
 
@@ -534,6 +536,7 @@ def _task_to_order_info(task: EscortTask, server: Any | None = None) -> OrderInf
         remark=task.structured_fields.get("remark"),
         service_type=service_type,
         service_name=task.structured_fields.get("service_name"),
+        service_item=task.structured_fields.get("service_item"),
         service_quantity=service_quantity,
         service_amount=service_amount_value,
     )
@@ -580,8 +583,9 @@ async def create_order(
     if req.scheduled_at:
         scheduled_at = datetime.fromisoformat(req.scheduled_at)
 
-    # 应急服务单：补胎/搭电按次（数量固定 1），充电按 10 分钟计费
+    # 应急/上门服务单：补胎/搭电/维修/宠物按次，充电按 10 分钟，家政按小时
     service_type = (req.service_type or "").strip() or None
+    service_item = (req.service_item or "").strip() or None
     service_quantity: float | None = None
     duration_hours = float(req.duration_hours or 1.0)
     if service_type:
@@ -592,6 +596,11 @@ async def create_order(
             if service_quantity <= 0 or service_quantity % 10 != 0:
                 raise ValidationError(message="充电时长需为 10 分钟的整数倍")
             duration_hours = round(service_quantity / 60, 2)
+        elif service_type == "housekeeping":
+            service_quantity = float(req.service_quantity or 1)
+            if service_quantity <= 0 or service_quantity > 8:
+                raise ValidationError(message="家政服务时长需在 1-8 小时之间")
+            duration_hours = service_quantity
         else:
             service_quantity = 1.0
             duration_hours = 1.0
@@ -610,6 +619,7 @@ async def create_order(
         origin_address=req.origin_address,
         service_type=service_type,
         service_name=SERVICE_NAMES.get(service_type) if service_type else None,
+        service_item=service_item,
         service_quantity=service_quantity,
     )
     task.title = req.title
@@ -674,6 +684,7 @@ async def create_order(
                 "remark": task.structured_fields.get("remark"),
                 "service_type": service_type,
                 "service_name": task.structured_fields.get("service_name"),
+                "service_item": service_item,
                 "service_quantity": service_quantity,
                 "service_amount": (
                     service_amount(

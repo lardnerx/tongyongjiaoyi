@@ -87,9 +87,10 @@ class RealtimeCancelWorker:
                             "origin_address": task.structured_fields.get("origin_address"),
                             "duration_hours": task.structured_fields.get("duration_hours"),
                             "coach_level_pref": task.structured_fields.get("coach_level_pref"),
-                            # 应急服务单字段（非服务单为 None）
+                            # 应急/上门服务单字段（非服务单为 None）
                             "service_type": task.structured_fields.get("service_type"),
                             "service_name": task.structured_fields.get("service_name"),
+                            "service_item": task.structured_fields.get("service_item"),
                             "service_quantity": task.structured_fields.get("service_quantity"),
                             "created_at": task.created_at.isoformat(),
                         },

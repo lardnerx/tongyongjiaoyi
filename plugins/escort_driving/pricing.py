@@ -36,11 +36,17 @@ DEFAULT_SERVICE_UNIT_PRICES: dict[str, float] = {
     "tire": 50.0,        # 补胎：元/次
     "jump_start": 50.0,  # 搭电：元/次
     "charge": 3.0,       # 充电：元/分钟（30 元 / 10 分钟）
+    "repair": 80.0,      # 及时维修：元/次
+    "pet": 60.0,         # 即时宠物：元/次
+    "housekeeping": 50.0,  # 即时家政：元/小时
 }
 SERVICE_NAMES: dict[str, str] = {
     "tire": "补胎",
     "jump_start": "搭电",
     "charge": "充电",
+    "repair": "及时维修",
+    "pet": "即时宠物",
+    "housekeeping": "即时家政",
 }
 DEFAULT_DEPOSIT_RATIO = 0.3
 DEFAULT_COMMISSION_RATE = 0.2

@@ -26,30 +26,6 @@ export default function ServicesPage() {
 
   const services: ServiceItem[] = [
     {
-      key: "ride",
-      name: "网约车",
-      description: "实时叫车，就近派单",
-      href: null,
-      icon: (
-        <svg
-          className={iconClass}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M3 16h18" />
-          <path d="M5 16V9.5L7.2 6h9.6L19 9.5V16" />
-          <path d="M7 6h10" />
-          <circle cx="7.5" cy="16" r="1.8" />
-          <circle cx="16.5" cy="16" r="1.8" />
-          <path d="M9 19.5l-1 1.5M15 19.5l1 1.5" />
-        </svg>
-      ),
-    },
-    {
       key: "escort",
       name: "陪驾",
       description: "陪驾叫车或预约叫车，专业司机上门",
@@ -94,10 +70,10 @@ export default function ServicesPage() {
       ),
     },
     {
-      key: "plumbing",
-      name: "即时水电维修",
-      description: "水管、电路、门锁等家庭急修",
-      href: null,
+      key: "repair",
+      name: "及时维修",
+      description: "水管、电路、门锁等家庭急修 · 80 元/次",
+      href: "/escort/student/repair",
       icon: (
         <svg
           className={iconClass}
@@ -115,9 +91,9 @@ export default function ServicesPage() {
     },
     {
       key: "pet",
-      name: "即时宠物服务",
-      description: "上门喂养、遛狗、宠物洗护",
-      href: null,
+      name: "即时宠物",
+      description: "上门喂养、遛狗、宠物洗护 · 60 元/次",
+      href: "/escort/student/pet",
       icon: (
         <svg
           className={iconClass}
@@ -138,9 +114,9 @@ export default function ServicesPage() {
     },
     {
       key: "housekeeping",
-      name: "即时家政服务",
-      description: "日常保洁、深度清洁、家电清洗",
-      href: null,
+      name: "即时家政",
+      description: "日常保洁、深度清洁、家电清洗 · 50 元/小时",
+      href: "/escort/student/housekeeping",
       icon: (
         <svg
           className={iconClass}

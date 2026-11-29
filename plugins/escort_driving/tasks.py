@@ -33,6 +33,7 @@ class EscortTask(StandardTask):
         origin_address: str | None = None,
         service_type: str | None = None,
         service_name: str | None = None,
+        service_item: str | None = None,
         service_quantity: float | None = None,
         **kwargs: Any,
     ) -> None:
@@ -62,11 +63,13 @@ class EscortTask(StandardTask):
         self.structured_fields["coach_level_pref"] = coach_level_pref
         if origin_address:
             self.structured_fields["origin_address"] = origin_address
-        # 应急服务单：服务类型（补胎/搭电/充电）与数量（次/分钟），无车型
+        # 应急/上门服务单：服务类型、服务名称与具体项目（如水电/保洁），无车型
         if service_type:
             self.structured_fields["service_type"] = service_type
             if service_name:
                 self.structured_fields["service_name"] = service_name
+            if service_item:
+                self.structured_fields["service_item"] = service_item
             self.structured_fields["service_quantity"] = (
                 float(service_quantity) if service_quantity is not None else 1.0
             )

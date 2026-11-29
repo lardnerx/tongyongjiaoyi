@@ -59,6 +59,7 @@ web/src/components/avatar-upload.tsx
 web/src/components/amap-picker.tsx
 web/src/components/map-view.tsx
 web/src/components/escort-order-fields.tsx
+web/src/components/service-order-form.tsx
 web/src/components/payment-order-summary.tsx
 web/src/components/mock-payment.tsx
 web/src/components/order-status-badge.tsx
@@ -82,6 +83,9 @@ web/src/app/(protected)/escort/student/page.tsx
 web/src/app/(protected)/escort/student/book-instant/page.tsx
 web/src/app/(protected)/escort/student/book-scheduled/page.tsx
 web/src/app/(protected)/escort/student/emergency/page.tsx
+web/src/app/(protected)/escort/student/repair/page.tsx
+web/src/app/(protected)/escort/student/pet/page.tsx
+web/src/app/(protected)/escort/student/housekeeping/page.tsx
 web/src/app/(protected)/escort/student/orders/page.tsx
 web/src/app/(protected)/escort/student/orders/[id]/page.tsx
 web/src/app/(protected)/escort/coach/page.tsx

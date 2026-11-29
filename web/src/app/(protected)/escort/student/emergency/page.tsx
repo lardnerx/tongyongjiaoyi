@@ -8,7 +8,7 @@ import { apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/lib/auth-store";
 import { cn } from "@/lib/utils";
 import type { OrderInfo } from "@/types/escort";
-import { CHARGE_MINUTE_OPTIONS, SERVICE_OPTIONS } from "@/types/escort";
+import { CHARGE_MINUTE_OPTIONS, EMERGENCY_SERVICE_OPTIONS } from "@/types/escort";
 
 /** 应急服务下单：补胎/搭电按次，充电按 10 分钟计费。 */
 export default function EmergencyServicePage() {
@@ -26,8 +26,8 @@ export default function EmergencyServicePage() {
   const [error, setError] = useState("");
 
   const option =
-    SERVICE_OPTIONS.find((item) => item.value === serviceType) ??
-    SERVICE_OPTIONS[0];
+    EMERGENCY_SERVICE_OPTIONS.find((item) => item.value === serviceType) ??
+    EMERGENCY_SERVICE_OPTIONS[0];
   const quantity = serviceType === "charge" ? chargeMinutes : 1;
   const amount = option.unitPrice * quantity;
 
@@ -70,7 +70,7 @@ export default function EmergencyServicePage() {
         <div className="space-y-2">
           <label className="text-sm font-medium">服务项目</label>
           <div className="grid grid-cols-3 gap-2">
-            {SERVICE_OPTIONS.map((item) => {
+            {EMERGENCY_SERVICE_OPTIONS.map((item) => {
               const active = item.value === serviceType;
               return (
                 <button

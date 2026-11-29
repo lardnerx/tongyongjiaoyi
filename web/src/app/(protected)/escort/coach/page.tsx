@@ -200,6 +200,7 @@ export default function CoachHallPage() {
       // 应急服务单字段（普通陪驾单为空）
       service_type: (data.service_type as string) ?? null,
       service_name: (data.service_name as string) ?? null,
+      service_item: (data.service_item as string) ?? null,
       service_quantity: (data.service_quantity as number) ?? null,
       service_amount: (data.service_amount as number) ?? null,
     };
