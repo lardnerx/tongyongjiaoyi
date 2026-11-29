@@ -4,11 +4,11 @@ import { useParams, useRouter } from "next/navigation";
 import { useOrder } from "@/hooks/use-orders";
 import { Button } from "@/components/ui/button";
 import {
-  SERVICE_OPTIONS,
   formatOrderNo,
   formatOrderSpec,
   isServiceOrder,
   orderAmountOf,
+  serviceUnitOf,
   unitPriceOf,
 } from "@/types/escort";
 
@@ -44,11 +44,8 @@ export default function CoachSettlementPage() {
     startMs !== null && endMs !== null && !Number.isNaN(startMs) && !Number.isNaN(endMs)
       ? Math.max(0, (endMs - startMs) / 3600000)
       : null;
-  const serviceOption = SERVICE_OPTIONS.find(
-    (item) => item.value === order.service_type
-  );
   const isService = isServiceOrder(order);
-  const unitPrice = serviceOption?.unitPrice ?? unitPriceOf(order.car_type);
+  const unitPrice = unitPriceOf(order.car_type);
   const amount = orderAmountOf(order);
 
   return (
@@ -68,8 +65,8 @@ export default function CoachSettlementPage() {
             {amount === null ? "—" : `¥${amount.toFixed(2)}`}
           </p>
           <p className="mt-3 text-xs text-gray-400">
-            {isService && serviceOption
-              ? `¥${serviceOption.unitPrice}/${serviceOption.unit} × ${order.service_quantity} ${serviceOption.unit}`
+            {isService
+              ? `${formatOrderSpec(order)} · 下单锁定金额`
               : unitPrice > 0
                 ? `¥${unitPrice}/小时 × ${order.duration_hours} 小时`
                 : "该车型暂无单价"}
@@ -117,7 +114,7 @@ export default function CoachSettlementPage() {
             </span>
             <span>
               {isService
-                ? `${order.service_quantity} ${serviceOption?.unit ?? ""}`
+                ? `${order.service_quantity} ${serviceUnitOf(order)}`
                 : `${order.duration_hours} 小时`}
             </span>
           </div>

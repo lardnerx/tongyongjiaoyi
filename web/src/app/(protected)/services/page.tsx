@@ -50,7 +50,7 @@ export default function ServicesPage() {
     {
       key: "emergency",
       name: "应急服务",
-      description: "补胎 50 元/次 · 搭电 50 元/次 · 充电 30 元/10 分钟",
+      description: "补胎、搭电、充电，就近司机上门",
       href: "/escort/student/emergency",
       icon: (
         <svg
@@ -72,7 +72,7 @@ export default function ServicesPage() {
     {
       key: "repair",
       name: "及时维修",
-      description: "水管、电路、门锁等家庭急修 · 80 元/次",
+      description: "水管、电路、门锁等家庭急修",
       href: "/escort/student/repair",
       icon: (
         <svg
@@ -92,7 +92,7 @@ export default function ServicesPage() {
     {
       key: "pet",
       name: "即时宠物",
-      description: "上门喂养、遛狗、宠物洗护 · 60 元/次",
+      description: "上门喂养、遛狗、宠物洗护",
       href: "/escort/student/pet",
       icon: (
         <svg
@@ -115,7 +115,7 @@ export default function ServicesPage() {
     {
       key: "housekeeping",
       name: "即时家政",
-      description: "日常保洁、深度清洁、家电清洗 · 50 元/小时",
+      description: "日常保洁、深度清洁、家电清洗",
       href: "/escort/student/housekeeping",
       icon: (
         <svg

@@ -6,32 +6,39 @@ import { AmapPicker } from "@/components/amap-picker";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/lib/auth-store";
+import { useServiceCatalog } from "@/hooks/use-service-catalog";
 import { cn } from "@/lib/utils";
 import type { OrderInfo } from "@/types/escort";
-import { CHARGE_MINUTE_OPTIONS, EMERGENCY_SERVICE_OPTIONS } from "@/types/escort";
 
-/** 应急服务下单：补胎/搭电按次，充电按 10 分钟计费。 */
+/** 应急服务下单：补胎/搭电按次，充电按 10 分钟计费（价目由后端目录下发）。 */
 export default function EmergencyServicePage() {
   const router = useRouter();
   const { user } = useAuthStore();
+  const { data: catalog, isLoading } = useServiceCatalog();
+  const [serviceType, setServiceType] = useState("tire");
+  const [selectedQuantity, setSelectedQuantity] = useState<number | null>(null);
   const [location, setLocation] = useState<{
     lat: number;
     lng: number;
     address: string;
   } | null>(null);
-  const [serviceType, setServiceType] = useState("tire");
-  const [chargeMinutes, setChargeMinutes] = useState(10);
   const [remark, setRemark] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  const options = (catalog ?? []).filter((item) => item.group === "emergency");
   const option =
-    EMERGENCY_SERVICE_OPTIONS.find((item) => item.value === serviceType) ??
-    EMERGENCY_SERVICE_OPTIONS[0];
-  const quantity = serviceType === "charge" ? chargeMinutes : 1;
-  const amount = option.unitPrice * quantity;
+    options.find((item) => item.code === serviceType) ?? options[0];
+  // 有可选项的品类（充电）允许选数量，其余固定 1 次
+  const quantity = option
+    ? option.quantity_options.length > 0
+      ? selectedQuantity ?? option.default_quantity
+      : 1
+    : 1;
+  const amount = option ? option.unit_price * quantity : 0;
 
   const handleSubmit = async () => {
+    if (!option) return;
     if (!location) {
       setError("请在地图上选择服务地点");
       return;
@@ -47,9 +54,9 @@ export default function EmergencyServicePage() {
         origin_address: location.address,
         car_type: "",
         required_skills: [],
-        duration_hours: serviceType === "charge" ? quantity / 60 : 1,
+        duration_hours: option.unit === "分钟" ? quantity / 60 : quantity,
         order_type: "REALTIME",
-        service_type: serviceType,
+        service_type: option.code,
         service_quantity: quantity,
         remark: remark.trim() || undefined,
       });
@@ -61,6 +68,10 @@ export default function EmergencyServicePage() {
     }
   };
 
+  if (isLoading || !option) {
+    return <div className="p-4">加载中...</div>;
+  }
+
   return (
     <div className="min-h-screen bg-gray-50 p-4">
       <div className="mx-auto max-w-md space-y-4">
@@ -70,13 +81,16 @@ export default function EmergencyServicePage() {
         <div className="space-y-2">
           <label className="text-sm font-medium">服务项目</label>
           <div className="grid grid-cols-3 gap-2">
-            {EMERGENCY_SERVICE_OPTIONS.map((item) => {
-              const active = item.value === serviceType;
+            {options.map((item) => {
+              const active = item.code === option.code;
               return (
                 <button
-                  key={item.value}
+                  key={item.code}
                   type="button"
-                  onClick={() => setServiceType(item.value)}
+                  onClick={() => {
+                    setServiceType(item.code);
+                    setSelectedQuantity(null);
+                  }}
                   className={cn(
                     "rounded-xl border p-3 text-center transition",
                     active
@@ -84,14 +98,14 @@ export default function EmergencyServicePage() {
                       : "border-gray-200 bg-white text-gray-700 hover:border-gray-300"
                   )}
                 >
-                  <span className="block text-base font-medium">{item.label}</span>
+                  <span className="block text-base font-medium">{item.name}</span>
                   <span
                     className={cn(
                       "mt-1 block text-xs",
                       active ? "text-gray-200" : "text-gray-500"
                     )}
                   >
-                    {item.priceNote}
+                    {item.price_note}
                   </span>
                 </button>
               );
@@ -100,18 +114,18 @@ export default function EmergencyServicePage() {
           <p className="text-xs text-gray-400">{option.description}</p>
         </div>
 
-        {/* 充电时长（仅充电需要） */}
-        {serviceType === "charge" && (
+        {/* 充电时长（仅按时长计费的品类需要） */}
+        {option.quantity_options.length > 0 && (
           <div className="space-y-2">
             <label className="text-sm font-medium">充电时长</label>
             <div className="grid grid-cols-4 gap-2">
-              {CHARGE_MINUTE_OPTIONS.map((minutes) => {
-                const active = minutes === chargeMinutes;
+              {option.quantity_options.map((minutes) => {
+                const active = minutes === quantity;
                 return (
                   <button
                     key={minutes}
                     type="button"
-                    onClick={() => setChargeMinutes(minutes)}
+                    onClick={() => setSelectedQuantity(minutes)}
                     className={cn(
                       "rounded-md border py-2 text-sm transition",
                       active
@@ -119,7 +133,7 @@ export default function EmergencyServicePage() {
                         : "border-gray-300 bg-white text-gray-700"
                     )}
                   >
-                    {minutes} 分钟
+                    {minutes} {option.unit}
                   </button>
                 );
               })}
@@ -154,7 +168,7 @@ export default function EmergencyServicePage() {
           </span>
         </div>
         <p className="text-xs text-gray-400">
-          按 {option.priceNote} 计费，实际以订单结算为准。
+          按 {option.price_note} 计费，实际以订单结算为准。
         </p>
 
         {error && <p className="text-sm text-red-500">{error}</p>}

@@ -19,9 +19,9 @@ import { ReviewForm } from "@/components/review-form";
 import { Button } from "@/components/ui/button";
 import type { OrderStatus } from "@/types/escort";
 import {
-  SERVICE_OPTIONS,
   formatOrderAmount,
   formatOrderSpec,
+  formatServiceSpec,
   isServiceOrder,
   unitPriceOf,
 } from "@/types/escort";
@@ -91,9 +91,6 @@ export default function StudentOrderDetailPage() {
   const currentStatus = orderStatusUpdates[taskId] || order?.status;
   const hasReviewed = reviews?.some((r) => r.reviewer_id === user?.user_id);
   const isScheduled = order?.order_type === "SCHEDULED";
-  const serviceOption = SERVICE_OPTIONS.find(
-    (item) => item.value === order?.service_type
-  );
 
   const sendFriendRequest = useSendFriendRequest();
 
@@ -204,7 +201,8 @@ export default function StudentOrderDetailPage() {
 
         {isServiceOrder(order) ? (
           <p className="text-xs text-gray-400">
-            服务费用按 {serviceOption?.priceNote ?? "服务价目"} 计费，实际以订单结算为准。
+            服务费用按 {formatServiceSpec(order)}{" "}
+            计算并在下单时锁定，实际以订单结算为准。
           </p>
         ) : (
           unitPriceOf(order.car_type) > 0 && (

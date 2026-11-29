@@ -26,7 +26,13 @@ from umcp_core.transport.errors import (
     ValidationError,
 )
 from umcp_core.transport.schemas import Envelope, ok
-from ..pricing import SERVICE_NAMES, service_amount
+from ..services import (
+    get_offering,
+    normalize_service_quantity,
+    service_amount,
+    service_catalog,
+    validate_service_item,
+)
 from ..tasks import EscortTask
 
 router = APIRouter(prefix="/api/v1/escort", tags=["escort-orders"])
@@ -500,11 +506,11 @@ def _task_to_order_info(task: EscortTask, server: Any | None = None) -> OrderInf
             coach = user_repo.find_by_id(task.assigned_resource_id)
             if coach is not None:
                 assigned_resource_name = getattr(coach, "name", None) or None
-    # 应急服务单：金额按「单价 × 数量」由规则配置计算，前端直接展示
+    # 服务单金额在下单时已锁定；历史订单缺失锁定价时按当前规则回算
     service_type = task.structured_fields.get("service_type")
     service_quantity = task.structured_fields.get("service_quantity")
-    service_amount_value: float | None = None
-    if service_type:
+    service_amount_value = task.structured_fields.get("service_amount")
+    if service_type and service_amount_value is None:
         rule_config = getattr(server, "rule_config", None) if server is not None else None
         service_amount_value = service_amount(
             str(service_type), service_quantity, rule_config
@@ -583,27 +589,27 @@ async def create_order(
     if req.scheduled_at:
         scheduled_at = datetime.fromisoformat(req.scheduled_at)
 
-    # 应急/上门服务单：补胎/搭电/维修/宠物按次，充电按 10 分钟，家政按小时
+    # 服务单：品类、服务内容与数量规则统一由服务目录定义
     service_type = (req.service_type or "").strip() or None
-    service_item = (req.service_item or "").strip() or None
+    service_item: str | None = None
     service_quantity: float | None = None
+    service_name: str | None = None
     duration_hours = float(req.duration_hours or 1.0)
+    offering = None
     if service_type:
-        if service_type not in SERVICE_NAMES:
+        offering = get_offering(service_type)
+        if offering is None:
             raise ValidationError(message=f"不支持的服务类型 {service_type}")
-        if service_type == "charge":
-            service_quantity = float(req.service_quantity or 10)
-            if service_quantity <= 0 or service_quantity % 10 != 0:
-                raise ValidationError(message="充电时长需为 10 分钟的整数倍")
-            duration_hours = round(service_quantity / 60, 2)
-        elif service_type == "housekeeping":
-            service_quantity = float(req.service_quantity or 1)
-            if service_quantity <= 0 or service_quantity > 8:
-                raise ValidationError(message="家政服务时长需在 1-8 小时之间")
-            duration_hours = service_quantity
-        else:
-            service_quantity = 1.0
-            duration_hours = 1.0
+        try:
+            service_item = validate_service_item(
+                offering, (req.service_item or "").strip() or None
+            )
+            service_quantity, duration_hours = normalize_service_quantity(
+                offering, req.service_quantity
+            )
+        except ValueError as e:
+            raise ValidationError(message=str(e)) from e
+        service_name = offering.name
 
     task = EscortTask(
         demander_id=req.demander_id,
@@ -618,7 +624,7 @@ async def create_order(
         coach_level_pref=req.coach_level_pref,
         origin_address=req.origin_address,
         service_type=service_type,
-        service_name=SERVICE_NAMES.get(service_type) if service_type else None,
+        service_name=service_name,
         service_item=service_item,
         service_quantity=service_quantity,
     )
@@ -630,6 +636,11 @@ async def create_order(
         task.structured_fields["remark"] = remark
     # 订单号：年月日时分 + 5 位序号，落库后前端不再依赖 task_id 片段展示
     task.structured_fields["order_no"] = _new_order_no(datetime.utcnow())
+    # 服务单金额下单即锁定：展示与结算同源，运营改价不影响存量订单
+    if service_type:
+        task.structured_fields["service_amount"] = service_amount(
+            service_type, service_quantity, getattr(server, "rule_config", None)
+        )
 
     if req.order_type == "SCHEDULED":
         # 预约单：调 ScheduledMatchStrategy 返回 Top3，不自动 publish
@@ -686,13 +697,8 @@ async def create_order(
                 "service_name": task.structured_fields.get("service_name"),
                 "service_item": service_item,
                 "service_quantity": service_quantity,
-                "service_amount": (
-                    service_amount(
-                        service_type, service_quantity, getattr(server, "rule_config", None)
-                    )
-                    if service_type
-                    else None
-                ),
+                # 使用下单时锁定的金额，避免与订单查询结果不一致
+                "service_amount": task.structured_fields.get("service_amount"),
                 "created_at": _iso_utc(task.created_at),
             },
         }
@@ -753,6 +759,19 @@ async def list_available_orders(
     # 新单在前
     available.sort(key=lambda x: x.get("created_at") or "", reverse=True)
     return ok(data=available)
+
+
+@router.get("/services", response_model=Envelope)
+async def list_services(
+    server: UMCPServer = Depends(get_server),
+    current_user: User = Depends(get_current_user),
+) -> Envelope:
+    """服务目录：前端下单页按此渲染服务项与当前生效价目。
+
+    价目来自规则配置（escort.pricing.service_unit_prices），前端不再硬编码价格，
+    保证下单页展示金额与后端下单锁定、结算金额同源。
+    """
+    return ok(data=service_catalog(getattr(server, "rule_config", None)))
 
 
 @router.get("/orders/balance", response_model=Envelope)

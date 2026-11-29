@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AmapPicker } from "@/components/amap-picker";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/lib/auth-store";
+import { useServiceCatalog } from "@/hooks/use-service-catalog";
 import { cn } from "@/lib/utils";
 import type { OrderInfo } from "@/types/escort";
-import { SERVICE_OPTIONS } from "@/types/escort";
 
 interface ServiceOrderFormProps {
   /** 服务类型：repair / pet / housekeeping。 */
@@ -17,16 +17,15 @@ interface ServiceOrderFormProps {
 
 /**
  * 上门服务下单页（及时维修/即时宠物/即时家政共用）。
- * 交互与陪驾、应急服务一致：选服务内容 → 选地点 → 备注 → 确认金额下单。
+ * 服务项、价目、可选内容均由后端服务目录下发，交互与陪驾、应急服务一致。
  */
 export function ServiceOrderForm({ serviceType }: ServiceOrderFormProps) {
   const router = useRouter();
   const { user } = useAuthStore();
-  const option =
-    SERVICE_OPTIONS.find((item) => item.value === serviceType) ??
-    SERVICE_OPTIONS[0];
-  const [item, setItem] = useState(option.itemOptions?.[0] ?? "");
-  const [quantity, setQuantity] = useState(option.defaultQuantity);
+  const { data: catalog, isLoading } = useServiceCatalog();
+  const option = catalog?.find((item) => item.code === serviceType);
+  const [item, setItem] = useState("");
+  const [selectedQuantity, setSelectedQuantity] = useState<number | null>(null);
   const [location, setLocation] = useState<{
     lat: number;
     lng: number;
@@ -36,9 +35,21 @@ export function ServiceOrderForm({ serviceType }: ServiceOrderFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  const amount = option.unitPrice * quantity;
+  // 目录加载完成后默认选中第一项服务内容
+  useEffect(() => {
+    if (!option) return;
+    setItem((prev) => prev || option.item_options[0] || "");
+  }, [option]);
+
+  const quantity = option
+    ? option.quantity_options.length > 0
+      ? selectedQuantity ?? option.default_quantity
+      : 1
+    : 1;
+  const amount = option ? option.unit_price * quantity : 0;
 
   const handleSubmit = async () => {
+    if (!option) return;
     if (!location) {
       setError("请在地图上选择服务地点");
       return;
@@ -56,7 +67,7 @@ export function ServiceOrderForm({ serviceType }: ServiceOrderFormProps) {
         required_skills: [],
         duration_hours: option.unit === "小时" ? quantity : 1,
         order_type: "REALTIME",
-        service_type: option.value,
+        service_type: option.code,
         service_item: item || undefined,
         service_quantity: quantity,
         remark: remark.trim() || undefined,
@@ -69,22 +80,26 @@ export function ServiceOrderForm({ serviceType }: ServiceOrderFormProps) {
     }
   };
 
+  if (isLoading || !option) {
+    return <div className="p-4">加载中...</div>;
+  }
+
   return (
     <div className="min-h-screen bg-gray-50 p-4">
       <div className="mx-auto max-w-md space-y-4">
-        <h1 className="text-2xl font-bold">{option.label}</h1>
+        <h1 className="text-2xl font-bold">{option.name}</h1>
         <p className="text-xs text-gray-400">
-          {option.description} · {option.priceNote}
+          {option.description} · {option.price_note}
         </p>
 
         {/* 服务内容 */}
-        {option.itemOptions && option.itemOptions.length > 0 && (
+        {option.item_options.length > 0 && (
           <div className="space-y-2">
             <label className="text-sm font-medium">
-              {option.itemLabel ?? "服务内容"}
+              {option.item_label || "服务内容"}
             </label>
             <div className="grid grid-cols-2 gap-2">
-              {option.itemOptions.map((value) => {
+              {option.item_options.map((value) => {
                 const active = value === item;
                 return (
                   <button
@@ -107,19 +122,19 @@ export function ServiceOrderForm({ serviceType }: ServiceOrderFormProps) {
         )}
 
         {/* 服务时长（按小时计费的项目） */}
-        {option.quantityOptions && option.quantityOptions.length > 0 && (
+        {option.quantity_options.length > 0 && (
           <div className="space-y-2">
             <label className="text-sm font-medium">
               服务时长（{option.unit}）
             </label>
             <div className="grid grid-cols-4 gap-2">
-              {option.quantityOptions.map((value) => {
+              {option.quantity_options.map((value) => {
                 const active = value === quantity;
                 return (
                   <button
                     key={value}
                     type="button"
-                    onClick={() => setQuantity(value)}
+                    onClick={() => setSelectedQuantity(value)}
                     className={cn(
                       "rounded-md border py-2 text-sm transition",
                       active
@@ -162,7 +177,7 @@ export function ServiceOrderForm({ serviceType }: ServiceOrderFormProps) {
           </span>
         </div>
         <p className="text-xs text-gray-400">
-          按 {option.priceNote} 计费，实际以订单结算为准。
+          按 {option.price_note} 计费，实际以订单结算为准。
         </p>
 
         {error && <p className="text-sm text-red-500">{error}</p>}

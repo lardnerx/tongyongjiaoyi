@@ -56,124 +56,25 @@ export function formatEstimate(
   return amount === null ? "—" : `¥${amount.toFixed(2)}`;
 }
 
-/** 服务价目项：数量单位可为次/分钟/小时，可按数量累加。 */
-export interface ServiceOption {
-  value: string;
-  label: string;
-  unit: string;
-  unitPrice: number;
-  defaultQuantity: number;
-  step: number;
-  priceNote: string;
-  description: string;
-  /** 服务内容可选项（写入 service_item），如水电、保洁项目。 */
-  itemOptions?: string[];
-  /** 服务内容字段名。 */
-  itemLabel?: string;
-  /** 数量可选项；为空表示数量固定为 1。 */
-  quantityOptions?: number[];
-}
-
-/** 应急服务项目：补胎/搭电按次，充电按分钟（30 元/10 分钟）。 */
-export const EMERGENCY_SERVICE_OPTIONS: ServiceOption[] = [
-  {
-    value: "tire",
-    label: "补胎",
-    unit: "次",
-    unitPrice: 50,
-    defaultQuantity: 1,
-    step: 1,
-    priceNote: "50 元/次",
-    description: "道路现场补胎、换胎",
-  },
-  {
-    value: "jump_start",
-    label: "搭电",
-    unit: "次",
-    unitPrice: 50,
-    defaultQuantity: 1,
-    step: 1,
-    priceNote: "50 元/次",
-    description: "电瓶亏电快速搭电",
-  },
-  {
-    value: "charge",
-    label: "充电",
-    unit: "分钟",
-    unitPrice: 3,
-    defaultQuantity: 10,
-    step: 10,
-    priceNote: "30 元/10 分钟",
-    description: "新能源车移动应急充电",
-    quantityOptions: [10, 20, 30, 60],
-  },
-];
-
-/** 上门服务项目：维修/宠物按次，家政按小时（50 元/小时）。 */
-export const HOME_SERVICE_OPTIONS: ServiceOption[] = [
-  {
-    value: "repair",
-    label: "及时维修",
-    unit: "次",
-    unitPrice: 80,
-    defaultQuantity: 1,
-    step: 1,
-    priceNote: "80 元/次",
-    description: "水管、电路、门锁等家庭急修",
-    itemLabel: "维修项目",
-    itemOptions: ["水管维修", "电路维修", "门锁维修", "其他"],
-  },
-  {
-    value: "pet",
-    label: "即时宠物",
-    unit: "次",
-    unitPrice: 60,
-    defaultQuantity: 1,
-    step: 1,
-    priceNote: "60 元/次",
-    description: "上门喂养、遛狗、宠物洗护",
-    itemLabel: "服务内容",
-    itemOptions: ["上门遛狗", "上门喂养", "宠物洗护"],
-  },
-  {
-    value: "housekeeping",
-    label: "即时家政",
-    unit: "小时",
-    unitPrice: 50,
-    defaultQuantity: 2,
-    step: 1,
-    priceNote: "50 元/小时",
-    description: "日常保洁、深度清洁、家电清洗",
-    itemLabel: "服务内容",
-    itemOptions: ["日常保洁", "深度清洁", "家电清洗"],
-    quantityOptions: [1, 2, 3, 4],
-  },
-];
-
-/** 全部服务项目（应急 + 上门）。 */
-export const SERVICE_OPTIONS: ServiceOption[] = [
-  ...EMERGENCY_SERVICE_OPTIONS,
-  ...HOME_SERVICE_OPTIONS,
-];
-
-/** 充电时长可选项（分钟）。 */
-export const CHARGE_MINUTE_OPTIONS = [10, 20, 30, 60];
-
-/** 服务类型中文名。 */
-export const SERVICE_TYPE_NAMES: Record<string, string> = {
-  tire: "补胎",
-  jump_start: "搭电",
-  charge: "充电",
-  repair: "及时维修",
-  pet: "即时宠物",
-  housekeeping: "即时家政",
-};
+/**
+ * 服务目录（名称/价目/可选项）由后端 GET /escort/services 下发，
+ * 前端不再维护价目常量，避免与结算金额不一致。
+ */
 
 /** 是否为服务单（应急/上门服务）。 */
 export function isServiceOrder(
   order: { service_type?: string | null } | null | undefined
 ): boolean {
   return Boolean(order?.service_type);
+}
+
+/** 服务数量单位（纯展示）：次/分钟/小时。 */
+export function serviceUnitOf(order: {
+  service_type?: string | null;
+}): string {
+  if (order.service_type === "charge") return "分钟";
+  if (order.service_type === "housekeeping") return "小时";
+  return "次";
 }
 
 /** 服务规格文案：补胎 · 1 次 / 充电 · 30 分钟 / 家政 · 日常保洁 · 2 小时。 */
@@ -183,14 +84,10 @@ export function formatServiceSpec(order: {
   service_item?: string | null;
   service_quantity?: number | null;
 }): string {
-  const type = order.service_type ?? "";
-  const name =
-    order.service_name || SERVICE_TYPE_NAMES[type] || type || "服务";
+  const name = order.service_name || order.service_type || "服务";
   const quantity = order.service_quantity ?? 1;
   const item = order.service_item ? ` · ${order.service_item}` : "";
-  if (type === "charge") return `${name} · ${quantity} 分钟`;
-  if (type === "housekeeping") return `${name}${item} · ${quantity} 小时`;
-  return `${name}${item} · ${quantity} 次`;
+  return `${name}${item} · ${quantity} ${serviceUnitOf(order)}`;
 }
 
 /** 订单规格：服务单显示服务项目，陪驾单显示车型与时长。 */
@@ -199,12 +96,9 @@ export function formatOrderSpec(order: OrderInfo): string {
   return `${formatCarType(order.car_type)} · ${order.duration_hours}小时`;
 }
 
-/** 服务单金额：优先后端锁定金额，缺失时按价目表估算。 */
+/** 服务单金额：使用后端下单时锁定的金额（缺失时返回 null）。 */
 export function serviceAmountOf(order: OrderInfo): number | null {
-  if (order.service_amount != null) return order.service_amount;
-  const option = SERVICE_OPTIONS.find((item) => item.value === order.service_type);
-  if (!option) return null;
-  return option.unitPrice * (order.service_quantity ?? option.defaultQuantity);
+  return order.service_amount ?? null;
 }
 
 /** 订单金额：服务单按服务价目，陪驾单按车型单价 × 时长。 */

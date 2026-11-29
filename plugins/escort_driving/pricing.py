@@ -24,6 +24,13 @@ from umcp_core.layers.l4.transaction import (
     PaymentStatus,
 )
 
+from .services import (
+    DEFAULT_SERVICE_UNIT_PRICES,
+    SERVICE_NAMES,
+    service_amount,
+    service_unit_price,
+)
+
 DEFAULT_CAR_TYPE_HOURLY: dict[str, float] = {
     "economy": 100.0,
     "professional": 200.0,
@@ -31,45 +38,8 @@ DEFAULT_CAR_TYPE_HOURLY: dict[str, float] = {
     "business": 400.0,
 }
 DEFAULT_HOURLY_RATE = 80.0
-# 应急服务按「单价 × 数量」计价：补胎/搭电数量为次数，充电数量为分钟数
-DEFAULT_SERVICE_UNIT_PRICES: dict[str, float] = {
-    "tire": 50.0,        # 补胎：元/次
-    "jump_start": 50.0,  # 搭电：元/次
-    "charge": 3.0,       # 充电：元/分钟（30 元 / 10 分钟）
-    "repair": 80.0,      # 及时维修：元/次
-    "pet": 60.0,         # 即时宠物：元/次
-    "housekeeping": 50.0,  # 即时家政：元/小时
-}
-SERVICE_NAMES: dict[str, str] = {
-    "tire": "补胎",
-    "jump_start": "搭电",
-    "charge": "充电",
-    "repair": "及时维修",
-    "pet": "即时宠物",
-    "housekeeping": "即时家政",
-}
 DEFAULT_DEPOSIT_RATIO = 0.3
 DEFAULT_COMMISSION_RATE = 0.2
-
-
-def service_unit_price(service_type: str, config: Any = None) -> float:
-    """取应急服务单价（元/次 或 元/分钟），配置缺失时用默认价。"""
-    rates = None
-    if config is not None:
-        rates = config.get("escort.pricing.service_unit_prices", default=None)
-    if not isinstance(rates, dict):
-        rates = DEFAULT_SERVICE_UNIT_PRICES
-    try:
-        return float(rates.get(service_type, 0.0) or 0.0)
-    except (TypeError, ValueError):
-        return 0.0
-
-
-def service_amount(
-    service_type: str, quantity: float | int | None, config: Any = None
-) -> float:
-    """应急服务金额 = 单价 × 数量（补胎/搭电按次，充电按分钟）。"""
-    return round(service_unit_price(service_type, config) * float(quantity or 0), 2)
 
 
 class EscortPaymentSchema(PaymentSchema):
@@ -171,13 +141,23 @@ class EscortPaymentSchema(PaymentSchema):
         service = self._resolve_service(task)
         if service is not None:
             service_type, rate, quantity = service
-            base_amount = round(rate * quantity, 2)
+            # 下单时已把服务金额锁定到 structured_fields，改价不影响存量订单
+            locked_amount = task.structured_fields.get("service_amount")
+            try:
+                base_amount = (
+                    round(float(locked_amount), 2)
+                    if locked_amount is not None
+                    else round(rate * quantity, 2)
+                )
+            except (TypeError, ValueError):
+                base_amount = round(rate * quantity, 2)
             pricing_meta = {
                 "pricing": "service_unit",
                 "service_type": service_type,
                 "service_name": SERVICE_NAMES.get(service_type, service_type),
                 "rate": rate,
                 "quantity": quantity,
+                "locked_amount": base_amount,
             }
         else:
             car_type, rate = self._resolve_rate(task)
