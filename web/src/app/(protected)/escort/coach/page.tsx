@@ -43,6 +43,7 @@ export default function CoachHallPage() {
   const router = useRouter();
   const { user } = useAuthStore();
   const [pendingOrders, setPendingOrders] = useState<OrderWithLocation[]>([]);
+  const [claimedOrders, setClaimedOrders] = useState<OrderWithLocation[]>([]);
   const [claiming, setClaiming] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [mapMode, setMapMode] = useState(false);
@@ -151,6 +152,27 @@ export default function CoachHallPage() {
       clearInterval(timer);
     };
   }, [announceNewOrders]);
+
+  // 已抢订单（自己抢到 + 被他人抢走）：区分标识依赖后端返回的 claimed_by_me
+  useEffect(() => {
+    let cancelled = false;
+    const loadClaimed = async () => {
+      try {
+        const list = await apiClient.get<OrderWithLocation[]>(
+          "/escort/orders/claimed?limit=20"
+        );
+        if (!cancelled && Array.isArray(list)) setClaimedOrders(list);
+      } catch {
+        // 拉取失败时等下轮刷新
+      }
+    };
+    loadClaimed();
+    const timer = setInterval(loadClaimed, 10000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, []);
 
   // WS 收到新订单
   const handleNewOrder = useCallback((data: Record<string, unknown>) => {
@@ -388,6 +410,62 @@ export default function CoachHallPage() {
             })}
           </div>
         )}
+
+        {/* 已抢订单：区分「我抢的」与「被他人抢走」 */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-medium text-gray-700">已抢订单</h2>
+            <span className="text-xs text-gray-400">最近 24 小时</span>
+          </div>
+          {claimedOrders.length === 0 ? (
+            <p className="text-sm text-gray-400">暂无已抢订单</p>
+          ) : (
+            claimedOrders.map((order) => {
+              const claimedAt = order.claimed_at || order.created_at;
+              return (
+                <div
+                  key={order.task_id}
+                  className={`rounded-lg border bg-white p-3 space-y-1 ${
+                    order.claimed_by_me
+                      ? "cursor-pointer hover:shadow-sm"
+                      : "opacity-80"
+                  }`}
+                  onClick={() => {
+                    if (order.claimed_by_me) {
+                      router.push(`/escort/coach/orders/${order.task_id}`);
+                    }
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm text-gray-500">
+                      {formatOrderNo(order.order_no, order.task_id)}
+                    </span>
+                    <span
+                      className={`shrink-0 rounded px-2 py-0.5 text-xs font-medium ${
+                        order.claimed_by_me
+                          ? "bg-green-100 text-green-700"
+                          : "bg-gray-100 text-gray-500"
+                      }`}
+                    >
+                      {order.claimed_by_me
+                        ? "我抢的"
+                        : `被${order.assigned_resource_name || "其他司机"}抢走`}
+                    </span>
+                  </div>
+                  <p className="text-sm">
+                    {formatCarType(order.car_type)} · {order.duration_hours}小时 ·{" "}
+                    {formatEstimate(order.car_type, order.duration_hours)}
+                  </p>
+                  <p className="text-xs text-gray-400">
+                    {claimedAt
+                      ? `抢单时间：${new Date(claimedAt).toLocaleString("zh-CN")}`
+                      : "—"}
+                  </p>
+                </div>
+              );
+            })
+          )}
+        </div>
       </div>
     </div>
   );

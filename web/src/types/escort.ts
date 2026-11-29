@@ -90,6 +90,12 @@ export interface OrderInfo {
   order_no?: string | null;
   /** 下单客户姓名（后端解析，缺失时回退展示 demander_id）。 */
   demander_name?: string | null;
+  /** 接单司机姓名。 */
+  assigned_resource_name?: string | null;
+  /** 抢单时间（ISO）。 */
+  claimed_at?: string | null;
+  /** 该单是否由当前司机抢到（仅接单大厅已抢列表返回）。 */
+  claimed_by_me?: boolean;
 }
 
 /** 订单号展示：优先使用后端 order_no，历史订单回退 task_id 前 8 位。 */

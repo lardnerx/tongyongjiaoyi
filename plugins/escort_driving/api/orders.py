@@ -88,6 +88,8 @@ class OrderInfo(BaseModel):
     settled_amount: float | None = None
     order_no: str | None = None
     demander_name: str | None = None
+    assigned_resource_name: str | None = None
+    claimed_at: str | None = None
 
 
 class ScheduledOrderInfo(BaseModel):
@@ -475,12 +477,16 @@ def _task_to_order_info(task: EscortTask, server: Any | None = None) -> OrderInf
     )
     # 司机端展示客户姓名而不是 ID（查不到用户时前端回退展示 ID）
     demander_name: str | None = None
-    if server is not None:
-        user_repo = getattr(server, "user_repo", None)
-        if user_repo is not None:
-            demander = user_repo.find_by_id(task.demander_id)
-            if demander is not None:
-                demander_name = getattr(demander, "name", None) or None
+    assigned_resource_name: str | None = None
+    user_repo = getattr(server, "user_repo", None) if server is not None else None
+    if user_repo is not None:
+        demander = user_repo.find_by_id(task.demander_id)
+        if demander is not None:
+            demander_name = getattr(demander, "name", None) or None
+        if task.assigned_resource_id:
+            coach = user_repo.find_by_id(task.assigned_resource_id)
+            if coach is not None:
+                assigned_resource_name = getattr(coach, "name", None) or None
     return OrderInfo(
         task_id=task.task_id,
         order_type=_order_type_of(task),
@@ -503,6 +509,8 @@ def _task_to_order_info(task: EscortTask, server: Any | None = None) -> OrderInf
         settled_amount=task.structured_fields.get("settled_amount"),
         order_no=_order_no_of(task),
         demander_name=demander_name,
+        assigned_resource_name=assigned_resource_name,
+        claimed_at=task.structured_fields.get("claimed_at"),
     )
 
 
@@ -694,6 +702,45 @@ async def get_coach_balance(
     return ok(data={"balance": balance, "order_count": len(paid_tasks)})
 
 
+@router.get("/orders/claimed", response_model=Envelope)
+async def list_claimed_orders(
+    limit: int = Query(20, ge=1, le=50),
+    server: UMCPServer = Depends(get_server),
+    current_user: User = Depends(get_current_user),
+) -> Envelope:
+    """接单大厅：最近 24 小时被抢走的实时单（含自己和他人）。
+
+    大厅需要展示「已抢订单」并区分是自己抢到还是被其他司机抢走，
+    因此返回 assigned_resource_id / assigned_resource_name / claimed_at。
+    """
+    cutoff = datetime.utcnow() - timedelta(hours=24)
+    tasks = [
+        t
+        for t in server.task_repo.list_all()
+        if t.domain_tag.value == "escort"
+        and _order_type_of(t) == "REALTIME"
+        and t.assigned_resource_id
+        and t.status in ("assigned", "in_progress", "completed")
+        and (t.created_at or cutoff) >= cutoff
+    ]
+    tasks.sort(
+        key=lambda t: str(
+            t.structured_fields.get("claimed_at") or _iso_utc(t.created_at) or ""
+        ),
+        reverse=True,
+    )
+    data = []
+    for task in tasks[:limit]:
+        info = _task_to_order_info(task, server)
+        data.append(
+            {
+                **info.model_dump(),
+                "claimed_by_me": task.assigned_resource_id == current_user.user_id,
+            }
+        )
+    return ok(data=data)
+
+
 @router.get("/orders/{task_id}", response_model=Envelope)
 async def get_order(
     task_id: str,
@@ -857,6 +904,8 @@ async def claim_order(
             task.assign_to(req.coach_id)
         except (RuntimeError, ValueError) as e:
             raise IllegalStateError(message=str(e)) from e
+        # 记录抢单时间：大厅「已抢订单」按此倒序展示
+        task.structured_fields["claimed_at"] = _iso_utc(datetime.utcnow())
         server.task_repo.save(task)
 
     # 抢单成功即建立交易：报价走 PaymentSchema，状态置 ACTIVE（实时单为后付费）
@@ -883,7 +932,12 @@ async def claim_order(
         message = {
             "type": "task.claimed",
             "timestamp": datetime.utcnow().isoformat(),
-            "data": {"task_id": task_id, "coach_id": req.coach_id},
+            "data": {
+                "task_id": task_id,
+                "coach_id": req.coach_id,
+                "coach_name": getattr(current_user, "name", None) or None,
+            },
+
         }
         try:
             await manager.broadcast_to_online_suppliers(message)
