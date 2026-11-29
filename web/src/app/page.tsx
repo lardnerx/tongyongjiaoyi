@@ -1,5 +1,636 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+
+import { Button } from "@/components/ui/button";
+
+export const metadata: Metadata = {
+  title: "即时百分百 · 城市即时服务",
+  description:
+    "陪驾、道路应急、上门维修、宠物照护、家政保洁，一个入口就近派单。写下需求，附近合格服务者马上接单，服务完成后再确认支付。",
+};
+
+const NAV_ITEMS = [
+  { href: "#speed", label: "即时响应" },
+  { href: "#user", label: "用户" },
+  { href: "#driver", label: "司机" },
+  { href: "#investor", label: "投资者" },
+  { href: "#developer", label: "开发者" },
+];
+
+const SERVICES = [
+  {
+    name: "陪驾",
+    tag: "实时 / 预约",
+    desc: "有人陪你开，也陪你练。临时出行直接呼叫，预约可先定时间与教练。",
+    icon: "wheel",
+  },
+  {
+    name: "道路应急",
+    tag: "补胎 · 搭电 · 充电",
+    desc: "路边抛锚不用挪车，附近有道路救援资质的师傅接单赶到。",
+    icon: "bolt",
+  },
+  {
+    name: "上门维修",
+    tag: "水电 · 门锁",
+    desc: "漏水、跳闸、门锁卡死，维修师傅带着工具直接上门处理。",
+    icon: "wrench",
+  },
+  {
+    name: "宠物照护",
+    tag: "遛狗 · 喂养 · 洗护",
+    desc: "临时加班或出差，毛孩子的喂食、遛弯与清洁有人接手。",
+    icon: "paw",
+  },
+  {
+    name: "家政保洁",
+    tag: "日常 · 深度 · 家电",
+    desc: "来客前、搬家后、换季大扫除，按小时约人上门。",
+    icon: "sparkle",
+  },
+];
+
+const FLOW = [
+  { title: "写下需求", desc: "选服务、定位置、补一句备注，附近的服务者立刻收到。" },
+  { title: "就近抢单", desc: "有对应资质的服务者先看到订单，距离与内容一目了然。" },
+  { title: "未接单就扩圈", desc: "没人接时自动扩大推送范围，不让需求停在大厅里等待。" },
+  { title: "完成再确认支付", desc: "签到、计时、签退全程留痕，服务结束后由你确认支付。" },
+];
+
+const SPEED_CARDS = [
+  {
+    title: "就近，而不是就近排队",
+    desc: "订单按你的位置计算距离，推送给附近符合品类的服务者，减少空驶与等待。",
+  },
+  {
+    title: "两轮推送，无人接单自动扩圈",
+    desc: "陪驾实时单 30 秒、上门服务单 60 秒触发扩圈；到点仍无人接单则自动结束，不占用你的时间。",
+  },
+  {
+    title: "五类服务，同一套履约节奏",
+    desc: "接单、签到、计时、签退、支付的流程完全一致，换品类不需要重新适应。",
+  },
+];
+
+const TRUST_ITEMS = [
+  { title: "按品类资质准入", desc: "教练、道路救援、维修、宠物、家政分别校验，资质不符不会进入可抢范围。" },
+  { title: "信任分门槛", desc: "服务完成后双方互评，评价沉淀为信任分，低分服务者无法通过抢单准入。" },
+  { title: "金额下单确定", desc: "订单在下单时即固定，后续调整只影响新订单，服务完成后按订单确认支付。" },
+  { title: "全程留痕可追溯", desc: "订单号、签到签退时间、服务时长与支付结果均留档，沟通时直接报订单号即可。" },
+];
+
+/** 首页服务图标，避免引入图标库。 */
+function ServiceIcon({ type }: { type: string }) {
+  const common = {
+    width: 22,
+    height: 22,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+  };
+  if (type === "wheel") {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="12" cy="12" r="3" />
+        <path d="M12 3v6M4.2 17.4l5.2-3M19.8 17.4l-5.2-3" />
+      </svg>
+    );
+  }
+  if (type === "bolt") {
+    return (
+      <svg {...common}>
+        <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />
+      </svg>
+    );
+  }
+  if (type === "wrench") {
+    return (
+      <svg {...common}>
+        <path d="M14.7 6.3a4 4 0 1 0 5 5L21 12l-9 9-3-3 9-9 1.7-2.7Z" />
+        <path d="M6 18l2 2" />
+      </svg>
+    );
+  }
+  if (type === "paw") {
+    return (
+      <svg {...common}>
+        <circle cx="7" cy="8" r="2" />
+        <circle cx="12" cy="6" r="2" />
+        <circle cx="17" cy="8" r="2" />
+        <path d="M12 11c3 0 5 2 5 4.5S14.5 20 12 20s-5-2-5-4.5S9 11 12 11Z" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3L12 3Z" />
+      <path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9L18 15Z" />
+    </svg>
+  );
+}
 
 export default function HomePage() {
-  redirect("/dashboard");
+  const year = new Date().getFullYear();
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* 顶部导航 */}
+      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-3">
+          <Link href="/" className="flex items-center gap-2.5">
+            <Image
+              src="/brand/duck-logo.jpg"
+              alt="即时百分百吉祥物"
+              width={44}
+              height={44}
+              className="h-11 w-11 rounded-2xl object-cover shadow-sm"
+              priority
+            />
+            <span className="leading-tight">
+              <span className="block text-sm font-bold tracking-tight">即时百分百</span>
+              <span className="block text-[11px] text-muted-foreground">城市即时服务</span>
+            </span>
+          </Link>
+
+          <nav className="hidden items-center gap-6 text-sm text-muted-foreground lg:flex">
+            {NAV_ITEMS.map((item) => (
+              <a key={item.href} href={item.href} className="transition hover:text-primary">
+                {item.label}
+              </a>
+            ))}
+          </nav>
+
+          <Button asChild size="sm" className="rounded-full px-4">
+            <Link href="/login">立即体验</Link>
+          </Button>
+        </div>
+      </header>
+
+      <main>
+        {/* 首屏 */}
+        <section className="relative overflow-hidden">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(900px_420px_at_15%_-10%,rgba(13,148,136,0.16),transparent_62%)]" />
+          <div className="relative mx-auto grid w-full max-w-6xl items-center gap-10 px-5 py-12 lg:grid-cols-[1.05fr_0.95fr] lg:py-20">
+            <div>
+              <p className="eyebrow">城市即时服务网络</p>
+              <h1 className="mt-3 text-4xl font-black leading-[1.15] tracking-tight sm:text-5xl lg:text-6xl">
+                现在的需求，
+                <br />
+                <span className="text-primary">现在的服务。</span>
+              </h1>
+              <p className="mt-5 max-w-xl text-base leading-8 text-muted-foreground">
+                陪驾、道路应急、上门维修、宠物照护、家政保洁，五类服务汇入同一个抢单大厅。
+                写下需求，附近有资质的人马上接单；签到计时、服务签退、确认支付，全流程在线留痕。
+              </p>
+
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <Button asChild size="lg">
+                  <Link href="/login">立即体验</Link>
+                </Button>
+                <Button asChild size="lg" variant="outline">
+                  <a href="#speed">看看我们怎么做到</a>
+                </Button>
+              </div>
+
+              <div className="mt-8 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+                {[
+                  { k: "5 类", v: "城市服务" },
+                  { k: "30 / 60 秒", v: "无人接单自动扩圈" },
+                  { k: "实时 + 预约", v: "两种响应方式" },
+                  { k: "全程留痕", v: "订单可追溯" },
+                ].map((item) => (
+                  <div key={item.v} className="rounded-2xl border border-border/70 bg-card/80 px-3 py-3 shadow-sm">
+                    <p className="text-sm font-bold text-primary">{item.k}</p>
+                    <p className="mt-1 text-[11px] leading-5 text-muted-foreground">{item.v}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+              <div className="absolute inset-6 rounded-[2.5rem] bg-primary/15 blur-3xl" />
+              <Image
+                src="/brand/duck-hero.jpg"
+                alt="骑着电动车赶去接单的即时百分百吉祥物"
+                width={720}
+                height={720}
+                className="relative w-full rounded-[2rem] object-cover shadow-lift"
+                priority
+              />
+              <div className="absolute -left-1 top-6 rounded-2xl border border-border/70 bg-card/95 px-3 py-2 text-[11px] shadow-card sm:-left-4">
+                <span className="flex items-center gap-1.5 font-medium">
+                  <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                  订单已发布
+                </span>
+                <span className="mt-0.5 block text-muted-foreground">正在通知附近的服务者</span>
+              </div>
+              <div className="absolute -bottom-3 right-1 rounded-2xl border border-border/70 bg-card/95 px-3 py-2 text-[11px] shadow-card sm:right-2">
+                <span className="flex items-center gap-1.5 font-medium">
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                  附近的服务者已收到推送
+                </span>
+                <span className="mt-0.5 block text-muted-foreground">接单后即可查看距离与联系方式</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 及时性 */}
+        <section id="speed" className="scroll-mt-24 border-y border-border/60 bg-card/50">
+          <div className="mx-auto w-full max-w-6xl px-5 py-14 lg:py-20">
+            <div className="max-w-2xl">
+              <p className="eyebrow">为什么快</p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+                快不是口号，是流程设计出来的
+              </h2>
+              <p className="mt-3 text-sm leading-7 text-muted-foreground">
+                即时服务的难点不在下单，而在「有人马上接」。平台把需求、服务者、资质与履约放进同一套大厅，
+                让距离近、资质对得上的人先看到订单。
+              </p>
+            </div>
+
+            <div className="mt-8 grid gap-4 md:grid-cols-3">
+              {SPEED_CARDS.map((card) => (
+                <div key={card.title} className="surface surface-hover p-5">
+                  <h3 className="text-base font-semibold">{card.title}</h3>
+                  <p className="mt-2 text-sm leading-7 text-muted-foreground">{card.desc}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {FLOW.map((step, index) => (
+                <div key={step.title} className="relative rounded-2xl border border-border/70 bg-background p-5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                    {index + 1}
+                  </span>
+                  <h3 className="mt-3 text-sm font-semibold">{step.title}</h3>
+                  <p className="mt-1.5 text-xs leading-6 text-muted-foreground">{step.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 用户 */}
+        <section id="user" className="scroll-mt-24">
+          <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 py-14 lg:grid-cols-2 lg:py-20">
+            <div>
+              <p className="eyebrow">给用户</p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">马上获得服务</h2>
+              <p className="mt-3 text-sm leading-7 text-muted-foreground">
+                不用在四五个 App 之间切换，也不用打电话比价。一个入口选服务、定位置、写备注，
+                剩下的交给抢单大厅。订单页显示还要等多久，司机接单、到达、开始服务都会实时更新。
+              </p>
+              <ul className="mt-6 space-y-3 text-sm">
+                {[
+                  "五类服务一个入口：出行、路边故障、家里急修、宠物与保洁",
+                  "自动定位当前位置，也可在地图上拖动选点",
+                  "司机接单前可免费取消",
+                  "服务完成后再确认支付，评价直接沉淀为信任分",
+                ].map((item) => (
+                  <li key={item} className="flex gap-2.5">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">
+                      ✓
+                    </span>
+                    <span className="text-muted-foreground">{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <Button asChild className="mt-7">
+                <Link href="/login">立即体验</Link>
+              </Button>
+            </div>
+
+            <div className="surface mx-auto w-full max-w-sm p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">订单进行中</span>
+                <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">
+                  已接单
+                </span>
+              </div>
+              <h3 className="mt-3 text-lg font-semibold">上门维修 · 水管漏水</h3>
+              <p className="mt-1 text-xs text-muted-foreground">南山区科技园 · 备注：厨房水槽下方</p>
+
+              <div className="mt-5 space-y-4 border-l border-dashed border-border pl-4">
+                {[
+                  { title: "需求已发布", desc: "正在通知附近有维修资质的师傅", active: true },
+                  { title: "师傅已接单", desc: "距离你 1.2 公里，正在赶来的路上", active: true },
+                  { title: "到达签到", desc: "开始计时，服务过程全程留痕", active: false },
+                  { title: "确认支付", desc: "服务完成后由你确认并支付", active: false },
+                ].map((node) => (
+                  <div key={node.title} className="relative">
+                    <span
+                      className={
+                        node.active
+                          ? "absolute -left-[22px] top-1 h-2.5 w-2.5 rounded-full bg-primary ring-4 ring-primary/15"
+                          : "absolute -left-[22px] top-1 h-2.5 w-2.5 rounded-full bg-border"
+                      }
+                    />
+                    <p className="text-sm font-medium">{node.title}</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">{node.desc}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-5 rounded-xl bg-accent/70 px-3 py-2.5 text-[11px] text-accent-foreground">
+                未接单前可免费取消；接单后取消按平台规则处理。
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 司机 */}
+        <section id="driver" className="scroll-mt-24 border-y border-border/60 bg-card/50">
+          <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 py-14 lg:grid-cols-2 lg:py-20">
+            <div className="order-2 surface mx-auto w-full max-w-sm p-5 lg:order-1">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">接单大厅</span>
+                <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-amber-600">
+                  新单已播报
+                </span>
+              </div>
+              {[
+                { name: "应急 · 搭电", meta: "距我 0.8 公里 · 已认证道路救援" },
+                { name: "即时家政 · 2 小时", meta: "距我 2.4 公里 · 今天 15:00" },
+                { name: "陪驾 · 实时", meta: "距我 3.1 公里 · 经济型" },
+              ].map((order) => (
+                <div key={order.name} className="mt-3 rounded-xl border border-border/70 bg-background px-3 py-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">{order.name}</span>
+                    <span className="text-[11px] text-primary">可抢</span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-muted-foreground">{order.meta}</p>
+                </div>
+              ))}
+              <p className="mt-4 text-[11px] text-muted-foreground">
+                自己抢到的单与他人抢走的单分别标识，避免重复点击。
+              </p>
+            </div>
+
+            <div className="order-1 lg:order-2">
+              <p className="eyebrow">给司机</p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+                一个大厅，接五类订单
+              </h2>
+              <p className="mt-3 text-sm leading-7 text-muted-foreground">
+                只会开车，可以接陪驾；有救援、维修、宠物或家政资质，就能看到对应品类的订单。
+                品类越多，空驶越少，收入来源也越稳。
+              </p>
+              <ul className="mt-6 space-y-3 text-sm">
+                {[
+                  "按资质开通品类：教练、道路救援、维修、宠物、家政分别校验",
+                  "新单弹窗、提示音与语音播报，忙时也不漏单",
+                  "列表与地图双视图，先看距离再决定接不接",
+                  "收入清单逐单可查，金额与分账结果回写订单",
+                  "订单金额下单即固定，平台后续调整不影响已接订单",
+                ].map((item) => (
+                  <li key={item} className="flex gap-2.5">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">
+                      ✓
+                    </span>
+                    <span className="text-muted-foreground">{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <Button asChild className="mt-7">
+                <Link href="/login">立即体验</Link>
+              </Button>
+            </div>
+          </div>
+        </section>
+
+        {/* 服务矩阵 */}
+        <section className="mx-auto w-full max-w-6xl px-5 py-14 lg:py-20">
+          <div className="max-w-2xl">
+            <p className="eyebrow">服务矩阵</p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">五类服务，一个入口</h2>
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">
+              品类不同，履约方式不同；抢单、签到、计时、结算的体验一致。
+            </p>
+          </div>
+
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {SERVICES.map((service) => (
+              <div key={service.name} className="surface surface-hover flex flex-col p-5">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                    <ServiceIcon type={service.icon} />
+                  </span>
+                  <div>
+                    <h3 className="text-base font-semibold">{service.name}</h3>
+                    <p className="text-[11px] text-muted-foreground">{service.tag}</p>
+                  </div>
+                </div>
+                <p className="mt-3 text-sm leading-7 text-muted-foreground">{service.desc}</p>
+              </div>
+            ))}
+            <div className="flex flex-col justify-between rounded-2xl border border-dashed border-primary/30 bg-primary/5 p-5">
+              <div>
+                <h3 className="text-base font-semibold text-primary">持续接入新品类</h3>
+                <p className="mt-2 text-sm leading-7 text-muted-foreground">
+                  新增品类是目录与规则配置，不需要重建一套下单与结算系统。
+                </p>
+              </div>
+              <Link href="/login" className="mt-4 text-sm font-medium text-primary hover:underline">
+                进入平台体验 →
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* 信任 */}
+        <section className="border-y border-border/60 bg-card/50">
+          <div className="mx-auto w-full max-w-6xl px-5 py-14 lg:py-20">
+            <div className="max-w-2xl">
+              <p className="eyebrow">信任与安全</p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">快，也要让人放心</h2>
+            </div>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2">
+              {TRUST_ITEMS.map((item) => (
+                <div key={item.title} className="surface p-5">
+                  <h3 className="text-sm font-semibold">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-7 text-muted-foreground">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 投资者 */}
+        <section id="investor" className="scroll-mt-24">
+          <div className="mx-auto w-full max-w-6xl px-5 py-14 lg:py-20">
+            <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr]">
+              <div>
+                <p className="eyebrow">给投资者</p>
+                <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+                  不是又一个单品类 App，
+                  <br />
+                  而是城市即时服务的履约层
+                </h2>
+                <p className="mt-3 text-sm leading-7 text-muted-foreground">
+                  陪驾验证密度与信任，应急与上门服务放大使用频次。任务、资源、交易、信任、治理五类对象跨品类复用，
+                  新增品类是配置工作，不是重写系统。
+                </p>
+                <p className="mt-4 text-sm leading-7 text-muted-foreground">
+                  当前工程闭环已跑通：下单、抢单准入、签到签退、客户确认支付、分账与退款均有自动化测试覆盖。
+                  下一步的关键不是继续堆功能，而是用一座城的密度数据验证单位经济。
+                </p>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                {[
+                  { title: "对象化内核", desc: "任务、资源、交易、信任、治理跨品类共用，扩张边际成本递减。" },
+                  { title: "规则中心", desc: "准入、超时、扩圈、取消与结算策略在线调整并留痕，运营策略不依赖发版。" },
+                  { title: "资质与信任资产", desc: "按品类资质准入 + 三维评价 + 信任分门槛，形成可迁移的服务者信用档案。" },
+                  { title: "单城验证再复制", desc: "先把核心区域做密，再按「规则 + 资质 + 本地供给」复制到新城市。" },
+                ].map((item) => (
+                  <div key={item.title} className="surface p-5">
+                    <h3 className="text-sm font-semibold">{item.title}</h3>
+                    <p className="mt-2 text-sm leading-7 text-muted-foreground">{item.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 开发者 */}
+        <section id="developer" className="scroll-mt-24 border-y border-border/60 bg-card/50">
+          <div className="mx-auto w-full max-w-6xl px-5 py-14 lg:py-20">
+            <div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+              <div>
+                <p className="eyebrow">给开发者</p>
+                <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+                  换一座城、换一个行业，
+                  <br />
+                  不用重写一套系统
+                </h2>
+                <p className="mt-3 text-sm leading-7 text-muted-foreground">
+                  七层协议栈 + 插件清单：任务、资源、匹配、交易、信任、智能、治理都是内核能力。
+                  新品类是目录与规则配置，新行业是一个插件；B2C 下单到结算的闭环开箱即用。
+                </p>
+
+                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                  {[
+                    "L1–L7 分层内核，行业差异下沉到插件",
+                    "同一套下单 → 抢单 → 履约 → 支付 → 评价链路",
+                    "服务目录、超时策略、计价均为单一事实源",
+                    "规则表达式与资质准入可在线配置",
+                  ].map((item) => (
+                    <div key={item} className="rounded-2xl border border-border/70 bg-background px-4 py-3 text-xs leading-6 text-muted-foreground">
+                      {item}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-5 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
+                  {["Python", "FastAPI", "Next.js App Router", "PostgreSQL", "WebSocket", "Docker"].map((tech) => (
+                    <span key={tech} className="chip">{tech}</span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="overflow-hidden rounded-2xl border border-border/70 bg-[#0b2f2b] shadow-lift">
+                <div className="flex items-center gap-1.5 border-b border-white/10 px-4 py-3">
+                  <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
+                  <span className="ml-2 text-[11px] text-white/50">plugin.json / 接入一个新行业</span>
+                </div>
+                <pre className="overflow-x-auto px-4 py-4 text-[11px] leading-6 text-teal-100">
+{`{
+  "name": "escort-driving",
+  "domain": "escort",
+  "task_types": ["escort_driving.tasks.EscortTask"],
+  "resource_types": ["escort_driving.resources.CoachResource"],
+  "services": "escort_driving.services:OFFERINGS",
+  "cancel_policy": "escort_driving.cancel_policy:RULES"
+}`}
+                </pre>
+                <div className="border-t border-white/10 px-4 py-4 text-[11px] leading-6 text-white/70">
+                  <p>server.load_plugin(&quot;escort_driving&quot;)</p>
+                  <p className="text-white/40"># 路由、规则默认值、准入校验、Worker 一次性装配</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 底部 CTA */}
+        <section className="mx-auto w-full max-w-6xl px-5 py-16">
+          <div className="brand-gradient relative overflow-hidden rounded-[2rem] px-6 py-12 text-center text-white shadow-lift sm:px-10">
+            <div className="pointer-events-none absolute -left-10 -top-16 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
+            <div className="pointer-events-none absolute -bottom-20 right-0 h-56 w-56 rounded-full bg-amber-300/20 blur-3xl" />
+            <Image
+              src="/brand/duck-logo.jpg"
+              alt="即时百分百吉祥物"
+              width={72}
+              height={72}
+              className="relative mx-auto h-16 w-16 rounded-2xl object-cover ring-4 ring-white/25"
+            />
+            <h2 className="relative mt-5 text-2xl font-bold sm:text-3xl">现在需要，就现在出发</h2>
+            <p className="relative mx-auto mt-3 max-w-xl text-sm leading-7 text-white/80">
+              五类城市服务，一个入口。写下需求，附近有资质的人马上接单。
+            </p>
+            <div className="relative mt-7 flex justify-center">
+              <Button asChild size="lg" className="bg-white text-primary hover:bg-white/90">
+                <Link href="/login">立即体验</Link>
+              </Button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-border/60 bg-card/40">
+        <div className="mx-auto w-full max-w-6xl px-5 py-10">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-start gap-3">
+              <Image
+                src="/brand/duck-logo.jpg"
+                alt="即时百分百"
+                width={44}
+                height={44}
+                className="h-11 w-11 rounded-2xl object-cover"
+              />
+              <div>
+                <p className="text-sm font-bold">即时百分百</p>
+                <p className="mt-1 max-w-xs text-xs leading-6 text-muted-foreground">
+                  城市即时服务平台：让每一次「现在就要」，都能就近被接住。
+                </p>
+              </div>
+            </div>
+
+            <div className="grid gap-6 text-xs sm:grid-cols-2">
+              <div>
+                <p className="text-sm font-semibold">了解我们</p>
+                <div className="mt-2 flex flex-col gap-1.5 text-muted-foreground">
+                  <Link href="/about" className="hover:text-primary">关于我们</Link>
+                  <Link href="/terms" className="hover:text-primary">用户协议</Link>
+                  <Link href="/privacy" className="hover:text-primary">隐私政策</Link>
+                </div>
+              </div>
+              <div>
+                <p className="text-sm font-semibold">联系我们</p>
+                <div className="mt-2 flex flex-col gap-1.5 text-muted-foreground">
+                  <a href="mailto:24338@qq.com" className="hover:text-primary">24338@qq.com</a>
+                  <Link href="/login" className="hover:text-primary">登录 / 注册</Link>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-8 flex flex-col gap-1 border-t border-border/60 pt-5 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+            <p>© {year} 深圳市华创科信息技术有限公司 版权所有</p>
+            <p>粤ICP备2026155792号</p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
 }

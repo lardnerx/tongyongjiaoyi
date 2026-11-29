@@ -3,8 +3,10 @@ import Link from "next/link";
 const COMPANY_NAME =
   process.env.NEXT_PUBLIC_COMPANY_NAME ?? "深圳市华创科信息技术有限公司";
 const ICP_NUMBER = process.env.NEXT_PUBLIC_ICP_NUMBER ?? "粤ICP备2026155792号";
+const CONTACT_EMAIL =
+  process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "24338@qq.com";
 
-/** 站点合规页脚：协议入口、版权归属、ICP 备案号。 */
+/** 站点合规页脚：协议入口、联系方式、版权归属、ICP 备案号。 */
 export function SiteFooter() {
   const year = new Date().getFullYear();
 
@@ -22,6 +24,13 @@ export function SiteFooter() {
         <Link href="/privacy" className="hover:text-gray-600 hover:underline">
           隐私政策
         </Link>
+        <span className="text-gray-300">|</span>
+        <a
+          href={`mailto:${CONTACT_EMAIL}`}
+          className="hover:text-gray-600 hover:underline"
+        >
+          {CONTACT_EMAIL}
+        </a>
       </div>
       <p>
         © {year} {COMPANY_NAME} 版权所有

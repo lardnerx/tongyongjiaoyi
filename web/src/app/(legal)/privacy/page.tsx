@@ -9,17 +9,17 @@ export default function PrivacyPage() {
     <div className="space-y-6 text-sm leading-7 text-gray-600">
       <header className="space-y-2 border-b border-gray-100 pb-5">
         <h1 className="text-xl font-semibold text-gray-900">隐私政策</h1>
-        <p className="text-xs text-gray-400">更新日期：2026年11月15日</p>
+        <p className="text-xs text-gray-400">更新日期：2026年11月29日</p>
       </header>
 
       <p>
-        深圳市华创科信息技术有限公司（以下简称“我们”）深知个人信息对您的重要性，并会尽力保护您的个人信息安全。本政策说明我们在您使用即时百分百在线服务平台（以下简称“本平台”）时，如何收集、使用、存储、共享和保护您的个人信息，以及您享有的相关权利。
+        深圳市华创科信息技术有限公司（以下简称“我们”）深知个人信息对您的重要性，并会尽力保护您的个人信息安全。本政策说明我们在您使用即时百分百城市即时服务平台（以下简称“本平台”）时，如何收集、使用、存储、共享和保护您的个人信息，以及您享有的相关权利。
       </p>
 
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-gray-900">一、我们收集的信息</h2>
         <p>
-          1. <span className="font-medium text-gray-800">账号信息</span>：手机号、昵称、密码（加密存储）、头像，用于创建和管理账号。
+          1. <span className="font-medium text-gray-800">账号信息</span>：手机号、昵称、密码（加密存储）、头像，用于创建和管理账号；如您主动绑定邮箱，我们也会保存该邮箱用于账号安全与通知。
         </p>
         <p>
           2. <span className="font-medium text-gray-800">订单与服务信息</span>：预约时间、服务地点、订单金额、支付状态、履约记录，用于完成服务撮合与交易。
@@ -97,7 +97,7 @@ export default function PrivacyPage() {
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-gray-900">十、联系我们</h2>
         <p>运营主体：深圳市华创科信息技术有限公司</p>
-        <p>客服邮箱：service@jishi100.online</p>
+        <p>客服邮箱：24338@qq.com</p>
         <p>ICP 备案号：粤ICP备2026155792号</p>
       </section>
 

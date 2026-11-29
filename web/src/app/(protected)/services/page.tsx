@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { useAuthStore } from "@/lib/auth-store";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -155,9 +156,13 @@ export default function ServicesPage() {
         {/* 顶部品牌栏 */}
         <header className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="brand-gradient flex h-10 w-10 items-center justify-center rounded-2xl text-[11px] font-bold tracking-tight text-white shadow-sm">
-              100%
-            </div>
+            <Image
+              src="/brand/duck-logo.jpg"
+              alt="即时百分百"
+              width={40}
+              height={40}
+              className="h-10 w-10 rounded-2xl object-cover shadow-sm"
+            />
             <div className="leading-tight">
               <p className="text-sm font-bold">即时百分百</p>
               <p className="text-[11px] text-gray-500">城市即时服务</p>

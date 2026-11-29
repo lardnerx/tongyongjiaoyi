@@ -107,3 +107,7 @@ web/src/components/ui/input.tsx
 web/tailwind.config.ts
 src/umcp_core/shared/notification/__init__.py
 src/umcp_core/shared/notification/email_channel.py
+web/public/brand/duck-hero.jpg
+web/public/brand/duck-logo.jpg
+web/src/app/icon.jpg
+web/src/app/page.tsx

@@ -9,17 +9,20 @@ export default function TermsPage() {
     <div className="space-y-6 text-sm leading-7 text-gray-600">
       <header className="space-y-2 border-b border-gray-100 pb-5">
         <h1 className="text-xl font-semibold text-gray-900">用户协议</h1>
-        <p className="text-xs text-gray-400">更新日期：2026年11月15日</p>
+        <p className="text-xs text-gray-400">更新日期：2026年11月29日</p>
       </header>
 
       <p>
-        欢迎使用即时百分百在线服务平台（以下简称“本平台”）。本平台由深圳市华创科信息技术有限公司（以下简称“我们”）运营。请您在注册、登录或使用本平台服务前，认真阅读并充分理解本协议全部内容。您完成注册、登录或实际使用本平台服务，即视为您已阅读并同意本协议。
+        欢迎使用即时百分百城市即时服务平台（以下简称“本平台”）。本平台由深圳市华创科信息技术有限公司（以下简称“我们”）运营。请您在注册、登录或使用本平台服务前，认真阅读并充分理解本协议全部内容。您完成注册、登录或实际使用本平台服务，即视为您已阅读并同意本协议。
       </p>
 
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-gray-900">一、服务内容</h2>
         <p>
-          本平台为用户提供需求发布、服务资源匹配、订单管理、在线支付、评价与信用记录等在线服务。平台作为信息与技术服务的提供方，协助需求方与服务提供方达成交易，具体服务内容以平台页面展示为准。
+          本平台为用户提供需求发布、就近匹配、订单管理、在线支付、评价与信用记录等在线服务，目前覆盖陪驾、道路应急、上门维修、宠物照护与家政保洁五类城市即时服务。平台作为信息与技术服务的提供方，协助需求方与服务提供方达成交易，具体服务内容以平台页面展示为准。
+        </p>
+        <p>
+          平台按服务品类校验服务提供方的资质，并通过抢单大厅向附近符合条件的服务提供方推送订单。订单金额在下单时确定并随订单保存，平台后续调整不影响已生成的订单。
         </p>
       </section>
 
@@ -114,7 +117,7 @@ export default function TermsPage() {
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-gray-900">十二、联系我们</h2>
         <p>运营主体：深圳市华创科信息技术有限公司</p>
-        <p>客服邮箱：service@jishi100.online</p>
+        <p>客服邮箱：24338@qq.com</p>
         <p>ICP 备案号：粤ICP备2026155792号</p>
       </section>
 

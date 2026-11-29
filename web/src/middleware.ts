@@ -16,7 +16,9 @@ export function middleware(request: NextRequest) {
     "/privacy",
     "/about",
   ];
-  const isPublicPath = publicPaths.some((p) => pathname.startsWith(p));
+  const isHome = pathname === "/";
+  const isPublicPath =
+    isHome || publicPaths.some((p) => pathname.startsWith(p));
 
   // 客户端路由（RSC）导航：部分移动端浏览器写 Cookie 有延迟或直接禁用 Cookie，
   // 此时不弹回登录页，交给前端根据本地登录态渲染
@@ -31,8 +33,8 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // 已登录访问登录页 → 跳服务列表
-  if (authToken && isPublicPath) {
+  // 已登录访问登录页 → 跳服务列表（首页保持可访问，便于查看介绍后再进入体验）
+  if (authToken && isPublicPath && !isHome) {
     return NextResponse.redirect(new URL("/services", request.url));
   }
 
@@ -48,5 +50,6 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico).*)"],
+  // 排除接口、Next 静态资源与公共品牌图片，避免静态资源被登录门禁重定向
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|icon.jpg|brand/).*)"],
 };

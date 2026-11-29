@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/auth-store";
 import { apiClient, ApiError } from "@/lib/api-client";
 import Link from "next/link";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -70,9 +71,14 @@ export default function LoginPage() {
       <Card className="relative w-full max-w-md border-border/70 shadow-lift">
         <CardHeader className="space-y-0 pb-6 pt-8">
           <div className="flex flex-col items-center gap-4">
-            <div className="brand-gradient flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-lift">
-              <span className="text-xs font-bold tracking-tight">100%</span>
-            </div>
+            <Image
+              src="/brand/duck-logo.jpg"
+              alt="即时百分百吉祥物"
+              width={56}
+              height={56}
+              className="h-14 w-14 rounded-2xl object-cover shadow-lift"
+              priority
+            />
             <div className="flex flex-col items-center gap-2">
               <CardTitle className="text-center text-2xl font-semibold tracking-tight">
                 即时百分百
