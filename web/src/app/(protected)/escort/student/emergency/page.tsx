@@ -73,8 +73,8 @@ export default function EmergencyServicePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
-      <div className="mx-auto max-w-md space-y-4">
+    <div className="app-shell">
+      <div className="app-container">
         <h1 className="text-2xl font-bold">应急服务</h1>
 
         {/* 服务项目 */}

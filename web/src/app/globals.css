@@ -1,56 +1,148 @@
-@layer base {
-  :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
-    --radius: 0.5rem;
-  }
-  .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
-  }
-}
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
-    Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+@layer base {
+  :root {
+    /* 中性底色与文字 */
+    --background: 156 22% 97%;
+    --foreground: 162 20% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 162 20% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 162 20% 11%;
+    /* 品牌主色：青绿 */
+    --primary: 174 74% 26%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 165 26% 94%;
+    --secondary-foreground: 168 30% 18%;
+    --muted: 165 22% 95%;
+    --muted-foreground: 165 8% 40%;
+    --accent: 172 52% 92%;
+    --accent-foreground: 174 74% 22%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 165 16% 89%;
+    --input: 165 16% 87%;
+    --ring: 174 68% 34%;
+    --radius: 0.875rem;
+  }
+
+  .dark {
+    --background: 165 22% 7%;
+    --foreground: 160 14% 95%;
+    --card: 165 20% 10%;
+    --card-foreground: 160 14% 95%;
+    --popover: 165 20% 10%;
+    --popover-foreground: 160 14% 95%;
+    --primary: 172 62% 42%;
+    --primary-foreground: 165 30% 8%;
+    --secondary: 165 16% 16%;
+    --secondary-foreground: 160 14% 95%;
+    --muted: 165 16% 15%;
+    --muted-foreground: 160 8% 65%;
+    --accent: 174 30% 18%;
+    --accent-foreground: 160 14% 95%;
+    --destructive: 0 58% 40%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 165 14% 19%;
+    --input: 165 14% 21%;
+    --ring: 172 55% 48%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(1100px 560px at 100% -12%, hsl(174 70% 45% / 0.09), transparent 62%),
+      radial-gradient(860px 460px at -12% 0%, hsl(38 92% 50% / 0.06), transparent 58%);
+    background-attachment: fixed;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply tracking-tight;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.18);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.28);
+    border-radius: 999px;
+    border: 3px solid hsl(var(--background));
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.42);
+  }
+}
+
+@layer utilities {
+  /* 页面骨架：统一移动端留白与最大宽度 */
+  .app-shell {
+    @apply min-h-screen px-4 pb-12 pt-6;
+  }
+
+  .app-container {
+    @apply mx-auto w-full max-w-md space-y-5;
+  }
+
+  .app-container-wide {
+    @apply mx-auto w-full max-w-3xl space-y-6;
+  }
+
+  /* 卡片与悬浮反馈 */
+  .surface {
+    @apply rounded-2xl border border-border/70 bg-card shadow-card;
+  }
+
+  .surface-hover {
+    @apply transition duration-200 hover:-translate-y-0.5 hover:shadow-lift;
+  }
+
+  /* 标题层级 */
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-primary;
+  }
+
+  .page-title {
+    @apply text-2xl font-bold tracking-tight text-foreground;
+  }
+
+  .page-subtitle {
+    @apply text-sm text-muted-foreground;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground;
+  }
+
+  .brand-gradient {
+    background-image: linear-gradient(135deg, #0b2f2b 0%, #0f766e 58%, #14b8a6 100%);
+  }
+
+  .glass {
+    @apply bg-card/85 backdrop-blur-md;
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
 }

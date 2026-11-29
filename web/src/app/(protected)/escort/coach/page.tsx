@@ -267,14 +267,18 @@ export default function CoachHallPage() {
     });
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
-      <div className="mx-auto max-w-md space-y-4">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold">接单大厅</h1>
-          <div className="flex gap-2">
+    <div className="app-shell">
+      <div className="app-container">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="eyebrow">司机工作台</p>
+            <h1 className="mt-1 text-2xl font-bold">接单大厅</h1>
+          </div>
+          <div className="flex items-center gap-1">
             <Button
               variant="ghost"
               size="sm"
+              className="rounded-full text-gray-600"
               onClick={() => {
                 const next = !soundOn;
                 setSoundOn(next);
@@ -285,41 +289,57 @@ export default function CoachHallPage() {
               {soundOn ? "提示音开" : "提示音关"}
             </Button>
             <Button
-              variant={mapMode ? "default" : "ghost"}
+              variant={mapMode ? "default" : "outline"}
               size="sm"
+              className="rounded-full"
               onClick={() => setMapMode(!mapMode)}
             >
               {mapMode ? "列表" : "地图"}
             </Button>
-            <Button variant="ghost" onClick={() => router.push("/dashboard")}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="rounded-full text-gray-600"
+              onClick={() => router.push("/dashboard")}
+            >
               返回
             </Button>
           </div>
         </div>
 
-        {error && <p className="text-sm text-red-500">{error}</p>}
+        {error && (
+          <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-500">{error}</p>
+        )}
 
         {/* 司机当前位置 */}
-        <p className="text-xs text-gray-500">
-          我的位置：
-          {driverAddress
-            ? driverAddress
-            : driverPos
-              ? `已定位（${driverPos.lat.toFixed(4)}, ${driverPos.lng.toFixed(4)}）`
-              : "定位中..."}
-        </p>
+        <div className="surface flex items-center gap-2.5 px-3.5 py-2.5">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11z" />
+              <circle cx="12" cy="10" r="2.5" />
+            </svg>
+          </span>
+          <p className="min-w-0 truncate text-xs text-gray-600">
+            我的位置：
+            {driverAddress
+              ? driverAddress
+              : driverPos
+                ? `已定位（${driverPos.lat.toFixed(4)}, ${driverPos.lng.toFixed(4)}）`
+                : "定位中..."}
+          </p>
+        </div>
 
         {/* 新订单弹窗提示 */}
         {orderToast && (
-          <div className="fixed left-1/2 top-4 z-50 w-[92%] max-w-sm -translate-x-1/2 rounded-xl border border-amber-300 bg-white p-4 shadow-lg">
+          <div className="fixed left-1/2 top-4 z-50 w-[92%] max-w-sm -translate-x-1/2 rounded-2xl border border-amber-300 bg-white p-4 shadow-lift">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="font-semibold text-amber-600">
+                <p className="text-sm font-semibold text-amber-600">
                   {orderToast.count > 1
                     ? `有 ${orderToast.count} 个新订单`
                     : "新订单"}
                 </p>
-                <p className="mt-1 truncate text-sm text-gray-700">
+                <p className="mt-1 truncate text-sm font-medium text-gray-800">
                   {isServiceOrder(orderToast.order) ? "服务地点" : "起点"}：
                   {orderToast.order.origin_address || "未提供"}
                 </p>
@@ -347,18 +367,27 @@ export default function CoachHallPage() {
               points={mapPoints}
               center={driverPos ?? undefined}
               self={driverPos ?? undefined}
-              className="w-full h-96 rounded-lg"
+              className="w-full h-96 rounded-2xl"
               onPointClick={(taskId) => handleClaim(taskId)}
             />
             <p className="text-xs text-gray-400 text-center">
-              蓝色为待抢订单，绿色为我的位置；点击订单标记可快速抢单
+              青色为待抢订单，绿色为我的位置；点击订单标记可快速抢单
             </p>
           </div>
         )}
 
         {/* 列表模式 */}
         {!mapMode && visibleOrders.length === 0 && (
-          <p className="text-gray-500 text-center py-8">暂无待接订单，等待推送...</p>
+          <div className="surface flex flex-col items-center gap-2 px-4 py-10 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+            </span>
+            <p className="text-sm font-medium text-gray-700">暂无待接订单</p>
+            <p className="text-xs text-gray-400">新订单会通过弹窗与语音提醒推送</p>
+          </div>
         )}
 
         {!mapMode && (
@@ -366,14 +395,16 @@ export default function CoachHallPage() {
             {visibleOrders.map((order) => {
               const distance = distanceTo(order);
               return (
-              <div key={order.task_id} className="bg-white rounded-lg border p-4 space-y-3">
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">
+              <div key={order.task_id} className="surface animate-fade-up space-y-3 p-4">
+                <div className="flex items-start justify-between gap-3 text-sm">
+                  <span className="text-[11px] text-gray-400">
                     订单 {formatOrderNo(order.order_no, order.task_id)}
                   </span>
-                  <span className="font-medium">{formatOrderSpec(order)}</span>
+                  <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
+                    {formatOrderSpec(order)}
+                  </span>
                 </div>
-                <p className="text-sm text-gray-700">
+                <p className="text-sm font-medium text-gray-800">
                   {isServiceOrder(order) ? "服务地点" : "起点"}：
                   {order.origin_address ||
                     (order.origin_lat != null && order.origin_lng != null
@@ -381,11 +412,11 @@ export default function CoachHallPage() {
                       : "未提供")}
                 </p>
                 {order.remark && (
-                  <p className="text-sm text-gray-700">
+                  <p className="text-sm text-gray-600">
                     备注：{order.remark}
                   </p>
                 )}
-                <div className="flex justify-between text-sm">
+                <div className="flex justify-between text-sm text-gray-600">
                   <span>
                     {isServiceOrder(order)
                       ? "应急服务"
@@ -393,9 +424,9 @@ export default function CoachHallPage() {
                   </span>
                   <span>预估：{formatOrderAmount(order)}</span>
                 </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-500">距我</span>
-                  <span className="font-medium text-blue-600">
+                <div className="flex items-center justify-between rounded-xl bg-gray-50 px-3 py-2 text-xs text-gray-500">
+                  <span>距我</span>
+                  <span className="text-sm font-bold text-primary">
                     {distance != null
                       ? `${distance.toFixed(1)} km`
                       : driverPos
@@ -431,22 +462,22 @@ export default function CoachHallPage() {
 
         {/* 已抢订单：区分「我抢的」与「被他人抢走」 */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-medium text-gray-700">已抢订单</h2>
-            <span className="text-xs text-gray-400">最近 24 小时</span>
+          <div className="flex items-center justify-between px-1">
+            <h2 className="text-sm font-semibold text-gray-800">已抢订单</h2>
+            <span className="text-[11px] text-gray-400">最近 24 小时</span>
           </div>
           {claimedOrders.length === 0 ? (
-            <p className="text-sm text-gray-400">暂无已抢订单</p>
+            <p className="px-1 text-sm text-gray-400">暂无已抢订单</p>
           ) : (
             claimedOrders.map((order) => {
               const claimedAt = order.claimed_at || order.created_at;
               return (
                 <div
                   key={order.task_id}
-                  className={`rounded-lg border bg-white p-3 space-y-1 ${
+                  className={`surface space-y-1 p-3.5 ${
                     order.claimed_by_me
-                      ? "cursor-pointer hover:shadow-sm"
-                      : "opacity-80"
+                      ? "cursor-pointer transition hover:shadow-lift"
+                      : "opacity-75"
                   }`}
                   onClick={() => {
                     if (order.claimed_by_me) {
@@ -455,11 +486,11 @@ export default function CoachHallPage() {
                   }}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm text-gray-500">
+                    <span className="text-[11px] text-gray-400">
                       {formatOrderNo(order.order_no, order.task_id)}
                     </span>
                     <span
-                      className={`shrink-0 rounded px-2 py-0.5 text-xs font-medium ${
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                         order.claimed_by_me
                           ? "bg-green-100 text-green-700"
                           : "bg-gray-100 text-gray-500"

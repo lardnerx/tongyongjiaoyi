@@ -8,11 +8,15 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
   title: {
-    default: "即时百分百 · 在线服务",
+    default: "即时百分百 · 城市即时服务",
     template: "%s · 即时百分百",
   },
   description:
-    "即时百分百在线服务平台，提供陪驾等服务的在线预约、智能匹配、在线支付与信用评价。",
+    "即时百分百城市即时服务平台，提供陪驾、道路救援、上门维修、宠物照护与家政保洁的抢单匹配、履约与在线支付。",
+};
+
+export const viewport = {
+  themeColor: "#0f766e",
 };
 
 export default function RootLayout({

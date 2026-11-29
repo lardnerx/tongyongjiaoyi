@@ -91,8 +91,8 @@ export default function CoachOrderDetailPage() {
   if (!order) return <div className="p-4">订单不存在</div>;
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
-      <div className="mx-auto max-w-md space-y-4">
+    <div className="app-shell">
+      <div className="app-container">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold">订单详情</h1>

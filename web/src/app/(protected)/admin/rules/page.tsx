@@ -37,8 +37,8 @@ export default function AdminRulesPage() {
   const categories = Array.from(new Set((rules ?? []).map((r) => r.category || "default")));
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
-      <div className="mx-auto max-w-4xl space-y-4">
+    <div className="app-shell">
+      <div className="mx-auto w-full max-w-4xl space-y-5">
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-bold">规则配置管理</h1>
           <Button variant="ghost" onClick={() => router.push("/dashboard")}>返回</Button>

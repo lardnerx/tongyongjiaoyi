@@ -55,19 +55,20 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
-      <div className="mx-auto max-w-lg space-y-6">
+    <div className="app-shell">
+      <div className="mx-auto w-full max-w-lg space-y-6">
         {/* 页面标题 */}
         <div className="flex items-center gap-3">
           <Button
-            variant="ghost"
+            variant="outline"
             size="icon"
+            className="h-10 w-10 rounded-full"
             onClick={() => router.push(homeHref)}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              width="20"
-              height="20"
+              width="18"
+              height="18"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -79,18 +80,21 @@ export default function ProfilePage() {
               <polyline points="12 19 5 12 12 5" />
             </svg>
           </Button>
-          <h1 className="text-2xl font-bold">个人中心</h1>
+          <div>
+            <p className="eyebrow">账号与设置</p>
+            <h1 className="mt-0.5 text-2xl font-bold">个人中心</h1>
+          </div>
         </div>
 
         {/* 头像卡片 */}
-        <Card>
-          <CardContent className="flex flex-col items-center py-6">
+        <Card className="overflow-hidden bg-gradient-to-b from-primary/5 to-card">
+          <CardContent className="flex flex-col items-center py-7">
             <AvatarUpload
               currentAvatarUrl={user?.avatar_url || null}
               onSuccess={handleAvatarSuccess}
             />
             <h2 className="mt-3 text-xl font-semibold">{user?.name || "用户"}</h2>
-            <p className="text-sm text-gray-500">
+            <p className="mt-1 text-sm text-gray-500">
               {user?.active_role
                 ? ROLE_LABELS[user.active_role] || user.active_role
                 : "未设置角色"}

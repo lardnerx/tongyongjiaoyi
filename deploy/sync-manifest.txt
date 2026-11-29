@@ -99,3 +99,9 @@ web/src/app/(protected)/escort/coach/orders/[id]/service/page.tsx
 web/src/app/(protected)/escort/coach/orders/[id]/settlement/page.tsx
 web/src/app/(protected)/escort/coach/income/page.tsx
 web/src/types/escort.ts
+web/src/app/(protected)/admin/rules/page.tsx
+web/src/app/globals.css
+web/src/components/ui/button.tsx
+web/src/components/ui/card.tsx
+web/src/components/ui/input.tsx
+web/tailwind.config.ts

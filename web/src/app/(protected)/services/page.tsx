@@ -10,10 +10,11 @@ interface ServiceItem {
   name: string;
   description: string;
   href: string | null;
+  tone: string;
   icon: React.ReactNode;
 }
 
-const iconClass = "h-7 w-7";
+const iconClass = "h-6 w-6";
 
 export default function ServicesPage() {
   const router = useRouter();
@@ -30,6 +31,7 @@ export default function ServicesPage() {
       name: "陪驾",
       description: "陪驾叫车或预约叫车，专业司机上门",
       href: escortHref,
+      tone: "bg-primary/10 text-primary",
       icon: (
         <svg
           className={iconClass}
@@ -52,6 +54,7 @@ export default function ServicesPage() {
       name: "应急服务",
       description: "补胎、搭电、充电，就近司机上门",
       href: "/escort/student/emergency",
+      tone: "bg-orange-100 text-orange-700",
       icon: (
         <svg
           className={iconClass}
@@ -74,6 +77,7 @@ export default function ServicesPage() {
       name: "及时维修",
       description: "水管、电路、门锁等家庭急修",
       href: "/escort/student/repair",
+      tone: "bg-blue-100 text-blue-700",
       icon: (
         <svg
           className={iconClass}
@@ -94,6 +98,7 @@ export default function ServicesPage() {
       name: "即时宠物",
       description: "上门喂养、遛狗、宠物洗护",
       href: "/escort/student/pet",
+      tone: "bg-green-100 text-green-700",
       icon: (
         <svg
           className={iconClass}
@@ -117,6 +122,7 @@ export default function ServicesPage() {
       name: "即时家政",
       description: "日常保洁、深度清洁、家电清洗",
       href: "/escort/student/housekeeping",
+      tone: "bg-gray-100 text-gray-700",
       icon: (
         <svg
           className={iconClass}
@@ -141,92 +147,145 @@ export default function ServicesPage() {
     router.push("/login");
   };
 
+  const greeting = user?.name ? `${user.name}，您好` : "您好";
+
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-8">
-      <div className="mx-auto w-full max-w-3xl space-y-8">
-        <header className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {user?.name ? `${user.name}，您好` : "您好"}
-          </h1>
-          <p className="text-sm text-gray-500">请选择需要的服务</p>
+    <div className="app-shell">
+      <div className="app-container-wide">
+        {/* 顶部品牌栏 */}
+        <header className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="brand-gradient flex h-10 w-10 items-center justify-center rounded-2xl text-[11px] font-bold tracking-tight text-white shadow-sm">
+              100%
+            </div>
+            <div className="leading-tight">
+              <p className="text-sm font-bold">即时百分百</p>
+              <p className="text-[11px] text-gray-500">城市即时服务</p>
+            </div>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="rounded-full text-gray-600"
+            onClick={() => router.push("/profile")}
+          >
+            我的
+          </Button>
         </header>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          {services.map((service) => {
-            const available = service.href !== null;
-            const content = (
-              <div className="flex items-start gap-4">
-                <div
-                  className={cn(
-                    "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl",
-                    available ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-400"
-                  )}
-                >
-                  {service.icon}
-                </div>
-                <div className="min-w-0 flex-1 text-left">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={cn(
-                        "text-base font-medium",
-                        available ? "text-gray-900" : "text-gray-400"
-                      )}
-                    >
-                      {service.name}
-                    </span>
-                    {!available && (
-                      <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-400">
-                        即将上线
-                      </span>
-                    )}
-                  </div>
-                  <p
+        {/* 欢迎区 */}
+        <section className="brand-gradient relative overflow-hidden rounded-3xl px-6 py-7 text-white shadow-lift">
+          <div className="pointer-events-none absolute -right-10 -top-16 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
+          <div className="pointer-events-none absolute -bottom-16 left-10 h-36 w-36 rounded-full bg-emerald-300/20 blur-2xl" />
+          <p className="relative text-[11px] font-semibold uppercase tracking-[0.2em] text-white/70">
+            五类服务 · 就近响应
+          </p>
+          <h1 className="relative mt-2 text-2xl font-bold">{greeting}</h1>
+          <p className="relative mt-1.5 text-sm text-white/80">
+            下单即锁价，服务完成后再确认支付
+          </p>
+          <div className="relative mt-4 flex flex-wrap gap-2 text-[11px]">
+            <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1">陪驾</span>
+            <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1">应急</span>
+            <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1">上门服务</span>
+          </div>
+        </section>
+
+        {/* 服务列表 */}
+        <section className="space-y-3">
+          <div className="flex items-end justify-between px-1">
+            <h2 className="text-base font-semibold">选择服务</h2>
+            <span className="text-[11px] text-gray-400">共 {services.length} 项</span>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {services.map((service) => {
+              const available = service.href !== null;
+              const content = (
+                <>
+                  <div
                     className={cn(
-                      "mt-1 text-sm",
-                      available ? "text-gray-500" : "text-gray-400"
+                      "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl",
+                      available ? service.tone : "bg-gray-100 text-gray-400"
                     )}
                   >
-                    {service.description}
-                  </p>
-                </div>
-              </div>
-            );
+                    {service.icon}
+                  </div>
+                  <div className="min-w-0 flex-1 text-left">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={cn(
+                          "text-[15px] font-semibold",
+                          available ? "text-gray-900" : "text-gray-400"
+                        )}
+                      >
+                        {service.name}
+                      </span>
+                      {!available && <span className="chip">即将上线</span>}
+                    </div>
+                    <p
+                      className={cn(
+                        "mt-1 text-xs leading-5",
+                        available ? "text-gray-500" : "text-gray-400"
+                      )}
+                    >
+                      {service.description}
+                    </p>
+                  </div>
+                  {available && (
+                    <svg
+                      className="mt-1 h-4 w-4 shrink-0 text-gray-300 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-primary"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  )}
+                </>
+              );
 
-            if (!available) {
+              if (!available) {
+                return (
+                  <div
+                    key={service.key}
+                    aria-disabled="true"
+                    className="surface flex cursor-not-allowed items-start gap-4 p-4 opacity-70"
+                  >
+                    {content}
+                  </div>
+                );
+              }
+
               return (
-                <div
+                <button
                   key={service.key}
-                  aria-disabled="true"
-                  className="cursor-not-allowed rounded-xl border border-gray-200 bg-white p-5 opacity-70"
+                  type="button"
+                  onClick={() => router.push(service.href as string)}
+                  className="surface surface-hover group flex items-start gap-4 p-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                 >
                   {content}
-                </div>
+                </button>
               );
-            }
+            })}
+          </div>
+        </section>
 
-            return (
-              <button
-                key={service.key}
-                type="button"
-                onClick={() => router.push(service.href as string)}
-                className="rounded-xl border border-gray-200 bg-white p-5 text-left transition hover:border-gray-300 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/20"
-              >
-                {content}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center justify-center gap-4">
+        {/* 底部入口 */}
+        <div className="flex flex-wrap items-center justify-center gap-1 text-xs text-gray-500">
           {activeRole === "supplier" && (
-            <Button variant="link" className="text-sm" onClick={() => router.push(homeHref)}>
+            <Button variant="link" size="sm" className="text-xs text-gray-600" onClick={() => router.push(homeHref)}>
               个人主页
             </Button>
           )}
-          <Button variant="link" className="text-sm" onClick={() => router.push("/profile")}>
-            我的
+          <Button variant="link" size="sm" className="text-xs text-gray-600" onClick={() => router.push("/profile")}>
+            个人中心
           </Button>
-          <Button variant="link" className="text-sm" onClick={handleLogout}>
+          <span className="text-gray-300">·</span>
+          <Button variant="link" size="sm" className="text-xs text-gray-500" onClick={handleLogout}>
             退出登录
           </Button>
         </div>

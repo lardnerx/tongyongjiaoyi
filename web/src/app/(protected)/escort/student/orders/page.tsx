@@ -52,20 +52,35 @@ export default function StudentOrdersPage() {
     : undefined;
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
-      <div className="mx-auto max-w-md space-y-4">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold">我的订单</h1>
-          <Button variant="ghost" onClick={() => router.push("/services")}>返回</Button>
+    <div className="app-shell">
+      <div className="app-container">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="eyebrow">客户中心</p>
+            <h1 className="mt-1 text-2xl font-bold">我的订单</h1>
+          </div>
+          <Button variant="ghost" size="sm" className="rounded-full text-gray-600" onClick={() => router.push("/services")}>
+            返回
+          </Button>
         </div>
 
-        {isLoading && <p className="text-gray-500">加载中...</p>}
+        {isLoading && <p className="text-sm text-gray-500">加载中...</p>}
 
         {sortedOrders && sortedOrders.length === 0 && (
-          <p className="text-gray-500 text-center py-8">暂无订单</p>
+          <div className="surface flex flex-col items-center gap-2 px-4 py-10 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+                <rect x="9" y="3" width="6" height="4" rx="1" />
+                <path d="M9 12h6M9 16h6" />
+              </svg>
+            </span>
+            <p className="text-sm font-medium text-gray-700">暂无订单</p>
+            <p className="text-xs text-gray-400">下单后可在这里查看进度与支付</p>
+          </div>
         )}
 
-        {payError && <p className="text-sm text-red-500">{payError}</p>}
+        {payError && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-500">{payError}</p>}
 
         <div className="space-y-3">
           {sortedOrders?.map((order) => {
@@ -73,11 +88,11 @@ export default function StudentOrdersPage() {
             return (
               <div
                 key={order.task_id}
-                className="bg-white rounded-lg border p-4 cursor-pointer hover:shadow-md transition space-y-2"
+                className="surface surface-hover cursor-pointer space-y-2 p-4"
                 onClick={() => router.push(`/escort/student/orders/${order.task_id}`)}
               >
                 <div className="flex justify-between items-start">
-                  <span className="text-sm text-gray-500">
+                  <span className="text-[11px] text-gray-400">
                     {formatOrderNo(order.order_no, order.task_id)}
                   </span>
                   <OrderStatusBadge status={order.status} />

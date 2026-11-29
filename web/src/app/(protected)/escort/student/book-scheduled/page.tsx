@@ -64,8 +64,8 @@ export default function BookScheduledPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
-      <div className="mx-auto max-w-md space-y-4">
+    <div className="app-shell">
+      <div className="app-container">
         <h1 className="text-2xl font-bold">预约叫车</h1>
 
         {/* 叫车方式：默认预约叫车，可切回陪驾叫车 */}

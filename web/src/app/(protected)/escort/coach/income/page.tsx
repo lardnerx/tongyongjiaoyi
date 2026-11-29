@@ -41,8 +41,8 @@ export default function CoachIncomePage() {
   );
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
-      <div className="mx-auto max-w-md space-y-4">
+    <div className="app-shell">
+      <div className="app-container">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold">收入清单</h1>
           <Button variant="ghost" onClick={() => router.push("/profile")}>

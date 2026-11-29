@@ -48,8 +48,8 @@ export default function BookInstantPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
-      <div className="mx-auto max-w-md space-y-4">
+    <div className="app-shell">
+      <div className="app-container">
         <h1 className="text-2xl font-bold">陪驾叫车</h1>
 
         {/* 叫车方式：默认陪驾叫车，可切换为预约叫车 */}
