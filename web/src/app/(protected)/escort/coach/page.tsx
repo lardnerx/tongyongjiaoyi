@@ -183,6 +183,7 @@ export default function CoachHallPage() {
       demander_id: data.demander_id as string,
       demander_name: (data.demander_name as string) ?? null,
       order_no: (data.order_no as string) ?? null,
+      remark: (data.remark as string) ?? null,
       car_type: data.car_type as string,
       origin_address: (data.origin_address as string) ?? null,
       duration_hours: data.duration_hours as number,
@@ -371,6 +372,11 @@ export default function CoachHallPage() {
                       ? `${order.origin_lat.toFixed(4)}, ${order.origin_lng.toFixed(4)}`
                       : "未提供")}
                 </p>
+                {order.remark && (
+                  <p className="text-sm text-gray-700">
+                    备注：{order.remark}
+                  </p>
+                )}
                 <div className="flex justify-between text-sm">
                   <span>时长：{order.duration_hours} 小时</span>
                   <span>预估：{formatEstimate(order.car_type, order.duration_hours)}</span>

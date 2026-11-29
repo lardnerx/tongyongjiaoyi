@@ -19,6 +19,7 @@ export default function BookScheduledPage() {
   const [location, setLocation] = useState<{ lat: number; lng: number; address: string } | null>(null);
   const [carType, setCarType] = useState("economy");
   const [duration, setDuration] = useState(2);
+  const [remark, setRemark] = useState("");
   const [scheduledAt, setScheduledAt] = useState("");
   const [coachLevelPref, setCoachLevelPref] = useState("ANY");
   const [scheduledResp, setScheduledResp] = useState<ScheduledOrderResponse | null>(null);
@@ -40,6 +41,7 @@ export default function BookScheduledPage() {
         duration_hours: duration,
         scheduled_at: scheduledAt,
         coach_level_pref: coachLevelPref,
+        remark: remark.trim() || undefined,
       },
       {
         onSuccess: (data) => setScheduledResp(data),
@@ -78,7 +80,7 @@ export default function BookScheduledPage() {
               }
             }}
           >
-            <option value="REALTIME">陪驾叫车</option>
+            <option value="REALTIME">实时叫车</option>
             <option value="SCHEDULED">预约叫车</option>
           </select>
         </div>
@@ -88,6 +90,19 @@ export default function BookScheduledPage() {
             <div className="space-y-2">
               <label className="text-sm font-medium">选择上车地点</label>
               <AmapPicker onChange={setLocation} />
+            </div>
+
+            {/* 备注：上车地点补充说明 */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium">备注（选填）</label>
+              <textarea
+                className="w-full rounded-md border border-gray-300 bg-white p-2 text-sm"
+                rows={2}
+                maxLength={100}
+                placeholder="如：请提前电话联系、携带儿童座椅等"
+                value={remark}
+                onChange={(e) => setRemark(e.target.value)}
+              />
             </div>
 
             <div className="space-y-2">

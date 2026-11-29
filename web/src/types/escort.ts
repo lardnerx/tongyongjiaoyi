@@ -96,6 +96,8 @@ export interface OrderInfo {
   claimed_at?: string | null;
   /** 该单是否由当前司机抢到（仅接单大厅已抢列表返回）。 */
   claimed_by_me?: boolean;
+  /** 上车地点备注（选填）。 */
+  remark?: string | null;
 }
 
 /** 订单号展示：优先使用后端 order_no，历史订单回退 task_id 前 8 位。 */

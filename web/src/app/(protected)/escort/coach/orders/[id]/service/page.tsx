@@ -124,6 +124,12 @@ export default function CoachServicePage() {
               {order.origin_address || "未记录"}
             </span>
           </div>
+          {order.remark && (
+            <div className="flex justify-between gap-4 text-sm">
+              <span className="shrink-0 text-gray-500">备注</span>
+              <span className="break-all text-right">{order.remark}</span>
+            </div>
+          )}
         </div>
 
         {cancelled && (

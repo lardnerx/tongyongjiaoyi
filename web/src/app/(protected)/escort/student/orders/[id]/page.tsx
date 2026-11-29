@@ -143,6 +143,12 @@ export default function StudentOrderDetailPage() {
             <span className="shrink-0 text-gray-500">上车地点</span>
             <span className="break-all text-right">{order.origin_address || "未记录"}</span>
           </div>
+          {order.remark && (
+            <div className="flex justify-between gap-4">
+              <span className="shrink-0 text-gray-500">备注</span>
+              <span className="break-all text-right">{order.remark}</span>
+            </div>
+          )}
           <div className="flex justify-between">
             <span className="text-gray-500">车型</span>
             <span>{formatCarType(order.car_type)}</span>

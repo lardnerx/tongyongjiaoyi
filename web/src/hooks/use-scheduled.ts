@@ -22,6 +22,7 @@ export function useCreateScheduledOrder() {
       duration_hours: number;
       scheduled_at: string;
       coach_level_pref: string;
+      remark?: string;
     }) =>
       apiClient.post<ScheduledOrderResponse>("/escort/orders", {
         demander_id: params.demander_id,
@@ -35,6 +36,7 @@ export function useCreateScheduledOrder() {
         order_type: "SCHEDULED",
         scheduled_at: params.scheduled_at,
         coach_level_pref: params.coach_level_pref,
+        remark: params.remark,
       }),
   });
 }

@@ -123,6 +123,12 @@ export default function CoachOrderDetailPage() {
             <span className="text-gray-500">时长</span>
             <span>{order.duration_hours}小时</span>
           </div>
+          {order.remark && (
+            <div className="flex justify-between gap-4">
+              <span className="shrink-0 text-gray-500">备注</span>
+              <span className="break-all text-right">{order.remark}</span>
+            </div>
+          )}
           {isScheduled && order.scheduled_at && (
             <div className="flex justify-between">
               <span className="text-gray-500">预约时间</span>

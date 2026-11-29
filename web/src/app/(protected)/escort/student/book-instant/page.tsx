@@ -15,6 +15,7 @@ export default function BookInstantPage() {
   const [location, setLocation] = useState<{ lat: number; lng: number; address: string } | null>(null);
   const [carType, setCarType] = useState("economy");
   const [duration, setDuration] = useState(2);
+  const [remark, setRemark] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -36,6 +37,7 @@ export default function BookInstantPage() {
         required_skills: ["coach_license"],
         duration_hours: duration,
         order_type: "REALTIME",
+        remark: remark.trim() || undefined,
       });
       router.push(`/escort/student/orders/${order.task_id}`);
     } catch (e: any) {
@@ -62,7 +64,7 @@ export default function BookInstantPage() {
               }
             }}
           >
-            <option value="REALTIME">陪驾叫车</option>
+            <option value="REALTIME">实时叫车</option>
             <option value="SCHEDULED">预约叫车</option>
           </select>
         </div>
@@ -70,6 +72,19 @@ export default function BookInstantPage() {
         <div className="space-y-2">
           <label className="text-sm font-medium">选择上车地点</label>
           <AmapPicker onChange={setLocation} />
+        </div>
+
+        {/* 备注：上车地点补充说明 */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium">备注（选填）</label>
+          <textarea
+            className="w-full rounded-md border border-gray-300 bg-white p-2 text-sm"
+            rows={2}
+            maxLength={100}
+            placeholder="如：请提前电话联系、携带儿童座椅等"
+            value={remark}
+            onChange={(e) => setRemark(e.target.value)}
+          />
         </div>
 
         <EscortOrderFields

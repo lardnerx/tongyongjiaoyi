@@ -61,6 +61,7 @@ class CreateOrderRequest(BaseModel):
     coach_level_pref: str = "ANY"
     title: str | None = None
     description: str | None = None
+    remark: str | None = None
 
 
 class OrderInfo(BaseModel):
@@ -90,6 +91,7 @@ class OrderInfo(BaseModel):
     demander_name: str | None = None
     assigned_resource_name: str | None = None
     claimed_at: str | None = None
+    remark: str | None = None
 
 
 class ScheduledOrderInfo(BaseModel):
@@ -511,6 +513,7 @@ def _task_to_order_info(task: EscortTask, server: Any | None = None) -> OrderInf
         demander_name=demander_name,
         assigned_resource_name=assigned_resource_name,
         claimed_at=task.structured_fields.get("claimed_at"),
+        remark=task.structured_fields.get("remark"),
     )
 
 
@@ -569,6 +572,10 @@ async def create_order(
     )
     task.title = req.title
     task.description = req.description
+    # 上车地点备注：客户补充说明，展示给接单司机
+    remark = (req.remark or "").strip()
+    if remark:
+        task.structured_fields["remark"] = remark
     # 订单号：年月日时分 + 5 位序号，落库后前端不再依赖 task_id 片段展示
     task.structured_fields["order_no"] = _new_order_no(datetime.utcnow())
 
@@ -622,6 +629,7 @@ async def create_order(
                 "car_type": req.car_type,
                 "duration_hours": req.duration_hours,
                 "coach_level_pref": req.coach_level_pref,
+                "remark": task.structured_fields.get("remark"),
                 "created_at": _iso_utc(task.created_at),
             },
         }
