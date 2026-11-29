@@ -9,7 +9,7 @@ import { apiClient } from "@/lib/api-client";
 import { playSuccessTone, speak } from "@/lib/notification-sound";
 import { OrderStatusBadge } from "@/components/order-status-badge";
 import { Button } from "@/components/ui/button";
-import { formatCarType, formatEstimate, formatOrderNo } from "@/types/escort";
+import { formatOrderAmount, formatOrderNo, formatOrderSpec } from "@/types/escort";
 
 /** 时间字符串格式化（空值返回「—」）。 */
 function formatTime(value: string | null | undefined): string {
@@ -88,10 +88,8 @@ export default function StudentOrdersPage() {
                   <span>{isScheduled ? "预约单" : "实时单"}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">车型 / 时长</span>
-                  <span>
-                    {formatCarType(order.car_type)} · {order.duration_hours}小时
-                  </span>
+                  <span className="text-gray-500">订单内容</span>
+                  <span>{formatOrderSpec(order)}</span>
                 </div>
                 <div className="flex justify-between gap-4 text-sm">
                   <span className="shrink-0 text-gray-500">上车地点</span>
@@ -100,7 +98,7 @@ export default function StudentOrdersPage() {
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-500">预估价格</span>
                   <span className="font-medium">
-                    {formatEstimate(order.car_type, order.duration_hours)}
+                    {formatOrderAmount(order)}
                   </span>
                 </div>
                 {isScheduled && (
@@ -134,7 +132,7 @@ export default function StudentOrdersPage() {
                     >
                       {payingId === order.task_id
                         ? "支付中..."
-                        : `确认完成并支付 ${formatEstimate(order.car_type, order.duration_hours)}`}
+                        : `确认完成并支付 ${formatOrderAmount(order)}`}
                     </Button>
                   ))}
               </div>

@@ -8,7 +8,7 @@ import { useWsEvent } from "@/hooks/use-ws-events";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client";
 import { playSuccessTone, speak } from "@/lib/notification-sound";
-import { formatCarType } from "@/types/escort";
+import { formatOrderSpec } from "@/types/escort";
 
 /** 秒数转 HH:MM:SS。 */
 function formatClock(totalSeconds: number): string {
@@ -107,12 +107,8 @@ export default function CoachServicePage() {
         {/* 订单信息 */}
         <div className="space-y-2 rounded-lg border bg-white p-4">
           <div className="flex justify-between text-sm">
-            <span className="text-gray-500">车型</span>
-            <span>{formatCarType(order.car_type)}</span>
-          </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-gray-500">预定时长</span>
-            <span>{order.duration_hours} 小时</span>
+            <span className="text-gray-500">订单内容</span>
+            <span>{formatOrderSpec(order)}</span>
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-gray-500">客户</span>

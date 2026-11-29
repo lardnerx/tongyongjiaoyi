@@ -72,10 +72,10 @@ export default function ServicesPage() {
       ),
     },
     {
-      key: "tire",
-      name: "应急补胎",
-      description: "道路现场补胎、换胎",
-      href: null,
+      key: "emergency",
+      name: "应急服务",
+      description: "补胎 50 元/次 · 搭电 50 元/次 · 充电 30 元/10 分钟",
+      href: "/escort/student/emergency",
       icon: (
         <svg
           className={iconClass}
@@ -86,50 +86,10 @@ export default function ServicesPage() {
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          <circle cx="12" cy="12" r="9" />
-          <circle cx="12" cy="12" r="3.5" />
-          <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
-        </svg>
-      ),
-    },
-    {
-      key: "jump-start",
-      name: "应急搭电",
-      description: "电瓶亏电快速搭电",
-      href: null,
-      icon: (
-        <svg
-          className={iconClass}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <rect x="2" y="8" width="16" height="10" rx="2" />
-          <path d="M18 11h3v4h-3" />
-          <path d="M6 8V6h3v2M11 8V6h3v2" />
-          <path d="M8 13h4" />
-        </svg>
-      ),
-    },
-    {
-      key: "charging",
-      name: "应急充电",
-      description: "新能源车移动应急充电",
-      href: null,
-      icon: (
-        <svg
-          className={iconClass}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M13 2 4.5 13.5H11l-1 8.5L19.5 10H13l0-8Z" />
+          <circle cx="9" cy="13" r="6" />
+          <circle cx="9" cy="13" r="2.2" />
+          <path d="M9 7V4M9 22v-3M3 13H1M17 13h-2" />
+          <path d="M18 3l-1.5 4h3L18 11" />
         </svg>
       ),
     },

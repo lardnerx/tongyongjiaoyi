@@ -18,7 +18,13 @@ import { OrderStatusBadge } from "@/components/order-status-badge";
 import { ReviewForm } from "@/components/review-form";
 import { Button } from "@/components/ui/button";
 import type { OrderStatus } from "@/types/escort";
-import { formatCarType, formatEstimate, unitPriceOf } from "@/types/escort";
+import {
+  SERVICE_OPTIONS,
+  formatOrderAmount,
+  formatOrderSpec,
+  isServiceOrder,
+  unitPriceOf,
+} from "@/types/escort";
 
 /** 秒数转 HH:MM:SS。 */
 function formatClock(totalSeconds: number): string {
@@ -85,6 +91,9 @@ export default function StudentOrderDetailPage() {
   const currentStatus = orderStatusUpdates[taskId] || order?.status;
   const hasReviewed = reviews?.some((r) => r.reviewer_id === user?.user_id);
   const isScheduled = order?.order_type === "SCHEDULED";
+  const serviceOption = SERVICE_OPTIONS.find(
+    (item) => item.value === order?.service_type
+  );
 
   const sendFriendRequest = useSendFriendRequest();
 
@@ -150,26 +159,22 @@ export default function StudentOrderDetailPage() {
             </div>
           )}
           <div className="flex justify-between">
-            <span className="text-gray-500">车型</span>
-            <span>{formatCarType(order.car_type)}</span>
+            <span className="text-gray-500">订单内容</span>
+            <span>{formatOrderSpec(order)}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-gray-500">时长</span>
-            <span>{order.duration_hours}小时</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-gray-500">单价</span>
-            <span>
-              {unitPriceOf(order.car_type) > 0
-                ? `¥${unitPriceOf(order.car_type)}/小时`
-                : "—"}
-            </span>
-          </div>
+          {!isServiceOrder(order) && (
+            <div className="flex justify-between">
+              <span className="text-gray-500">单价</span>
+              <span>
+                {unitPriceOf(order.car_type) > 0
+                  ? `¥${unitPriceOf(order.car_type)}/小时`
+                  : "—"}
+              </span>
+            </div>
+          )}
           <div className="flex justify-between">
             <span className="text-gray-500">预估价格</span>
-            <span className="font-medium">
-              {formatEstimate(order.car_type, order.duration_hours)}
-            </span>
+            <span className="font-medium">{formatOrderAmount(order)}</span>
           </div>
           {isScheduled && order.scheduled_at && (
             <div className="flex justify-between">
@@ -197,10 +202,16 @@ export default function StudentOrderDetailPage() {
           )}
         </div>
 
-        {unitPriceOf(order.car_type) > 0 && (
+        {isServiceOrder(order) ? (
           <p className="text-xs text-gray-400">
-            预估价格按 {unitPriceOf(order.car_type)} 元/小时 × {order.duration_hours} 小时估算，实际以订单结算为准。
+            服务费用按 {serviceOption?.priceNote ?? "服务价目"} 计费，实际以订单结算为准。
           </p>
+        ) : (
+          unitPriceOf(order.car_type) > 0 && (
+            <p className="text-xs text-gray-400">
+              预估价格按 {unitPriceOf(order.car_type)} 元/小时 × {order.duration_hours} 小时估算，实际以订单结算为准。
+            </p>
+          )
         )}
 
         {/* 服务已完成：待支付 → 支付入口；已支付 → 支付结果 */}
@@ -223,7 +234,7 @@ export default function StudentOrderDetailPage() {
               <Button className="w-full" onClick={handleConfirmPay} disabled={paying}>
                 {paying
                   ? "支付中..."
-                  : `确认完成并支付 ${formatEstimate(order.car_type, order.duration_hours)}`}
+                  : `确认完成并支付 ${formatOrderAmount(order)}`}
               </Button>
             </div>
           ))}

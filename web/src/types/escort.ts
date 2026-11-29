@@ -56,6 +56,98 @@ export function formatEstimate(
   return amount === null ? "—" : `¥${amount.toFixed(2)}`;
 }
 
+/** 应急服务项目：补胎/搭电按次，充电按分钟（30 元/10 分钟）。 */
+export const SERVICE_OPTIONS = [
+  {
+    value: "tire",
+    label: "补胎",
+    unit: "次",
+    unitPrice: 50,
+    defaultQuantity: 1,
+    step: 1,
+    priceNote: "50 元/次",
+    description: "道路现场补胎、换胎",
+  },
+  {
+    value: "jump_start",
+    label: "搭电",
+    unit: "次",
+    unitPrice: 50,
+    defaultQuantity: 1,
+    step: 1,
+    priceNote: "50 元/次",
+    description: "电瓶亏电快速搭电",
+  },
+  {
+    value: "charge",
+    label: "充电",
+    unit: "分钟",
+    unitPrice: 3,
+    defaultQuantity: 10,
+    step: 10,
+    priceNote: "30 元/10 分钟",
+    description: "新能源车移动应急充电",
+  },
+];
+
+/** 充电时长可选项（分钟）。 */
+export const CHARGE_MINUTE_OPTIONS = [10, 20, 30, 60];
+
+/** 服务类型中文名。 */
+export const SERVICE_TYPE_NAMES: Record<string, string> = {
+  tire: "补胎",
+  jump_start: "搭电",
+  charge: "充电",
+};
+
+/** 是否为应急服务单（补胎/搭电/充电）。 */
+export function isServiceOrder(
+  order: { service_type?: string | null } | null | undefined
+): boolean {
+  return Boolean(order?.service_type);
+}
+
+/** 服务规格文案：补胎 · 1 次 / 充电 · 30 分钟。 */
+export function formatServiceSpec(order: {
+  service_type?: string | null;
+  service_name?: string | null;
+  service_quantity?: number | null;
+}): string {
+  const type = order.service_type ?? "";
+  const name =
+    order.service_name || SERVICE_TYPE_NAMES[type] || type || "应急服务";
+  const quantity = order.service_quantity ?? 1;
+  return type === "charge"
+    ? `${name} · ${quantity} 分钟`
+    : `${name} · ${quantity} 次`;
+}
+
+/** 订单规格：服务单显示服务项目，陪驾单显示车型与时长。 */
+export function formatOrderSpec(order: OrderInfo): string {
+  if (isServiceOrder(order)) return formatServiceSpec(order);
+  return `${formatCarType(order.car_type)} · ${order.duration_hours}小时`;
+}
+
+/** 服务单金额：优先后端锁定金额，缺失时按价目表估算。 */
+export function serviceAmountOf(order: OrderInfo): number | null {
+  if (order.service_amount != null) return order.service_amount;
+  const option = SERVICE_OPTIONS.find((item) => item.value === order.service_type);
+  if (!option) return null;
+  return option.unitPrice * (order.service_quantity ?? option.defaultQuantity);
+}
+
+/** 订单金额：服务单按服务价目，陪驾单按车型单价 × 时长。 */
+export function orderAmountOf(order: OrderInfo): number | null {
+  if (isServiceOrder(order)) return serviceAmountOf(order);
+  return estimateAmount(order.car_type, order.duration_hours);
+}
+
+/** 订单金额展示文案；无法计算时返回「—」。 */
+export function formatOrderAmount(order: OrderInfo): string {
+  const amount = orderAmountOf(order);
+  return amount === null ? "—" : `¥${amount.toFixed(2)}`;
+}
+
 /** 订单状态（后端 TaskStatus 小写字符串）。 */
 export type OrderStatus =
   | "draft"
@@ -98,6 +190,14 @@ export interface OrderInfo {
   claimed_by_me?: boolean;
   /** 上车地点备注（选填）。 */
   remark?: string | null;
+  /** 应急服务类型：tire/jump_start/charge（非服务单为空）。 */
+  service_type?: string | null;
+  /** 应急服务名称（补胎/搭电/充电）。 */
+  service_name?: string | null;
+  /** 应急服务数量：补胎/搭电为次，充电为分钟。 */
+  service_quantity?: number | null;
+  /** 应急服务金额（后端按规则配置计算）。 */
+  service_amount?: number | null;
 }
 
 /** 订单号展示：优先使用后端 order_no，历史订单回退 task_id 前 8 位。 */

@@ -81,6 +81,7 @@ web/src/app/(protected)/services/page.tsx
 web/src/app/(protected)/escort/student/page.tsx
 web/src/app/(protected)/escort/student/book-instant/page.tsx
 web/src/app/(protected)/escort/student/book-scheduled/page.tsx
+web/src/app/(protected)/escort/student/emergency/page.tsx
 web/src/app/(protected)/escort/student/orders/page.tsx
 web/src/app/(protected)/escort/student/orders/[id]/page.tsx
 web/src/app/(protected)/escort/coach/page.tsx

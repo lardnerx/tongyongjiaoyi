@@ -26,6 +26,7 @@ from umcp_core.transport.errors import (
     ValidationError,
 )
 from umcp_core.transport.schemas import Envelope, ok
+from ..pricing import SERVICE_NAMES, service_amount
 from ..tasks import EscortTask
 
 router = APIRouter(prefix="/api/v1/escort", tags=["escort-orders"])
@@ -53,15 +54,18 @@ class CreateOrderRequest(BaseModel):
     origin_lat: float
     origin_lng: float
     origin_address: str | None = None
-    car_type: str
-    required_skills: list[str]
-    duration_hours: int
+    car_type: str = ""
+    required_skills: list[str] = []
+    duration_hours: float = 1.0
     order_type: str = "REALTIME"
     scheduled_at: str | None = None
     coach_level_pref: str = "ANY"
     title: str | None = None
     description: str | None = None
     remark: str | None = None
+    # 应急服务单：补胎/搭电（数量为次）、充电（数量为分钟）
+    service_type: str | None = None
+    service_quantity: float | None = None
 
 
 class OrderInfo(BaseModel):
@@ -75,7 +79,7 @@ class OrderInfo(BaseModel):
     origin_address: str | None = None
     origin_lat: float | None = None
     origin_lng: float | None = None
-    duration_hours: int
+    duration_hours: float = 0.0
     assigned_resource_id: str | None = None
     title: str | None = None
     scheduled_at: str | None = None
@@ -92,6 +96,11 @@ class OrderInfo(BaseModel):
     assigned_resource_name: str | None = None
     claimed_at: str | None = None
     remark: str | None = None
+    # 应急服务单字段（非服务单为空）：服务类型/名称/数量/金额
+    service_type: str | None = None
+    service_name: str | None = None
+    service_quantity: float | None = None
+    service_amount: float | None = None
 
 
 class ScheduledOrderInfo(BaseModel):
@@ -489,6 +498,15 @@ def _task_to_order_info(task: EscortTask, server: Any | None = None) -> OrderInf
             coach = user_repo.find_by_id(task.assigned_resource_id)
             if coach is not None:
                 assigned_resource_name = getattr(coach, "name", None) or None
+    # 应急服务单：金额按「单价 × 数量」由规则配置计算，前端直接展示
+    service_type = task.structured_fields.get("service_type")
+    service_quantity = task.structured_fields.get("service_quantity")
+    service_amount_value: float | None = None
+    if service_type:
+        rule_config = getattr(server, "rule_config", None) if server is not None else None
+        service_amount_value = service_amount(
+            str(service_type), service_quantity, rule_config
+        )
     return OrderInfo(
         task_id=task.task_id,
         order_type=_order_type_of(task),
@@ -514,6 +532,10 @@ def _task_to_order_info(task: EscortTask, server: Any | None = None) -> OrderInf
         assigned_resource_name=assigned_resource_name,
         claimed_at=task.structured_fields.get("claimed_at"),
         remark=task.structured_fields.get("remark"),
+        service_type=service_type,
+        service_name=task.structured_fields.get("service_name"),
+        service_quantity=service_quantity,
+        service_amount=service_amount_value,
     )
 
 
@@ -557,6 +579,23 @@ async def create_order(
     scheduled_at = None
     if req.scheduled_at:
         scheduled_at = datetime.fromisoformat(req.scheduled_at)
+
+    # 应急服务单：补胎/搭电按次（数量固定 1），充电按 10 分钟计费
+    service_type = (req.service_type or "").strip() or None
+    service_quantity: float | None = None
+    duration_hours = float(req.duration_hours or 1.0)
+    if service_type:
+        if service_type not in SERVICE_NAMES:
+            raise ValidationError(message=f"不支持的服务类型 {service_type}")
+        if service_type == "charge":
+            service_quantity = float(req.service_quantity or 10)
+            if service_quantity <= 0 or service_quantity % 10 != 0:
+                raise ValidationError(message="充电时长需为 10 分钟的整数倍")
+            duration_hours = round(service_quantity / 60, 2)
+        else:
+            service_quantity = 1.0
+            duration_hours = 1.0
+
     task = EscortTask(
         demander_id=req.demander_id,
         domain_tag=DomainTag.of(req.domain_tag),
@@ -564,11 +603,14 @@ async def create_order(
         origin_lng=req.origin_lng,
         car_type=req.car_type,
         required_skills=req.required_skills,
-        duration_hours=req.duration_hours,
+        duration_hours=duration_hours,
         order_type=req.order_type,
         scheduled_at=scheduled_at,
         coach_level_pref=req.coach_level_pref,
         origin_address=req.origin_address,
+        service_type=service_type,
+        service_name=SERVICE_NAMES.get(service_type) if service_type else None,
+        service_quantity=service_quantity,
     )
     task.title = req.title
     task.description = req.description
@@ -627,9 +669,19 @@ async def create_order(
                 "origin_lng": req.origin_lng,
                 "origin_address": req.origin_address,
                 "car_type": req.car_type,
-                "duration_hours": req.duration_hours,
+                "duration_hours": duration_hours,
                 "coach_level_pref": req.coach_level_pref,
                 "remark": task.structured_fields.get("remark"),
+                "service_type": service_type,
+                "service_name": task.structured_fields.get("service_name"),
+                "service_quantity": service_quantity,
+                "service_amount": (
+                    service_amount(
+                        service_type, service_quantity, getattr(server, "rule_config", None)
+                    )
+                    if service_type
+                    else None
+                ),
                 "created_at": _iso_utc(task.created_at),
             },
         }

@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client";
 import { playSuccessTone, speak } from "@/lib/notification-sound";
 import type { OrderStatus } from "@/types/escort";
-import { formatCarType } from "@/types/escort";
+import { formatOrderSpec } from "@/types/escort";
 
 export default function CoachOrderDetailPage() {
   const params = useParams();
@@ -116,12 +116,8 @@ export default function CoachOrderDetailPage() {
             <span>{order.demander_name || "未命名客户"}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-500">车型</span>
-            <span>{formatCarType(order.car_type)}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-gray-500">时长</span>
-            <span>{order.duration_hours}小时</span>
+            <span className="text-gray-500">订单内容</span>
+            <span>{formatOrderSpec(order)}</span>
           </div>
           {order.remark && (
             <div className="flex justify-between gap-4">

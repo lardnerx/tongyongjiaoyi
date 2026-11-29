@@ -17,7 +17,12 @@ import {
 import { MapView, loadAmapSDK, reverseGeocodeAddress } from "@/components/map-view";
 import { Button } from "@/components/ui/button";
 import type { OrderInfo } from "@/types/escort";
-import { formatCarType, formatEstimate, formatOrderNo } from "@/types/escort";
+import {
+  formatOrderAmount,
+  formatOrderNo,
+  formatOrderSpec,
+  isServiceOrder,
+} from "@/types/escort";
 
 interface OrderWithLocation extends OrderInfo {
   origin_lat?: number;
@@ -186,12 +191,17 @@ export default function CoachHallPage() {
       remark: (data.remark as string) ?? null,
       car_type: data.car_type as string,
       origin_address: (data.origin_address as string) ?? null,
-      duration_hours: data.duration_hours as number,
+      duration_hours: (data.duration_hours as number) ?? 0,
       assigned_resource_id: null,
       title: null,
       created_at: data.created_at as string | undefined,
       origin_lat: data.origin_lat as number | undefined,
       origin_lng: data.origin_lng as number | undefined,
+      // 应急服务单字段（普通陪驾单为空）
+      service_type: (data.service_type as string) ?? null,
+      service_name: (data.service_name as string) ?? null,
+      service_quantity: (data.service_quantity as number) ?? null,
+      service_amount: (data.service_amount as number) ?? null,
     };
     setPendingOrders((prev) => [newOrder, ...prev]);
     // 已通过轮询见过该单时不再重复提示
@@ -249,7 +259,7 @@ export default function CoachHallPage() {
         id: o.task_id,
         lat: o.origin_lat!,
         lng: o.origin_lng!,
-        label: `${formatCarType(o.car_type)} · ${o.duration_hours}h${
+        label: `${formatOrderSpec(o)}${
           distance != null ? ` · ${distance.toFixed(1)}km` : ""
         }`,
       };
@@ -309,15 +319,12 @@ export default function CoachHallPage() {
                     : "新订单"}
                 </p>
                 <p className="mt-1 truncate text-sm text-gray-700">
-                  起点：{orderToast.order.origin_address || "未提供"}
+                  {isServiceOrder(orderToast.order) ? "服务地点" : "起点"}：
+                  {orderToast.order.origin_address || "未提供"}
                 </p>
                 <p className="mt-0.5 text-sm text-gray-500">
-                  {formatCarType(orderToast.order.car_type)} ·{" "}
-                  {orderToast.order.duration_hours} 小时 ·{" "}
-                  {formatEstimate(
-                    orderToast.order.car_type,
-                    orderToast.order.duration_hours
-                  )}
+                  {formatOrderSpec(orderToast.order)} ·{" "}
+                  {formatOrderAmount(orderToast.order)}
                 </p>
               </div>
               <button
@@ -363,10 +370,10 @@ export default function CoachHallPage() {
                   <span className="text-gray-500">
                     订单 {formatOrderNo(order.order_no, order.task_id)}
                   </span>
-                  <span className="font-medium">{formatCarType(order.car_type)}</span>
+                  <span className="font-medium">{formatOrderSpec(order)}</span>
                 </div>
                 <p className="text-sm text-gray-700">
-                  起点：
+                  {isServiceOrder(order) ? "服务地点" : "起点"}：
                   {order.origin_address ||
                     (order.origin_lat != null && order.origin_lng != null
                       ? `${order.origin_lat.toFixed(4)}, ${order.origin_lng.toFixed(4)}`
@@ -378,8 +385,12 @@ export default function CoachHallPage() {
                   </p>
                 )}
                 <div className="flex justify-between text-sm">
-                  <span>时长：{order.duration_hours} 小时</span>
-                  <span>预估：{formatEstimate(order.car_type, order.duration_hours)}</span>
+                  <span>
+                    {isServiceOrder(order)
+                      ? "应急服务"
+                      : `时长：${order.duration_hours} 小时`}
+                  </span>
+                  <span>预估：{formatOrderAmount(order)}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-gray-500">距我</span>
@@ -459,8 +470,7 @@ export default function CoachHallPage() {
                     </span>
                   </div>
                   <p className="text-sm">
-                    {formatCarType(order.car_type)} · {order.duration_hours}小时 ·{" "}
-                    {formatEstimate(order.car_type, order.duration_hours)}
+                    {formatOrderSpec(order)} · {formatOrderAmount(order)}
                   </p>
                   <p className="text-xs text-gray-400">
                     {claimedAt

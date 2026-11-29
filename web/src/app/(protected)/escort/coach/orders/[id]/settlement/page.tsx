@@ -4,9 +4,11 @@ import { useParams, useRouter } from "next/navigation";
 import { useOrder } from "@/hooks/use-orders";
 import { Button } from "@/components/ui/button";
 import {
-  estimateAmount,
-  formatCarType,
+  SERVICE_OPTIONS,
   formatOrderNo,
+  formatOrderSpec,
+  isServiceOrder,
+  orderAmountOf,
   unitPriceOf,
 } from "@/types/escort";
 
@@ -42,8 +44,12 @@ export default function CoachSettlementPage() {
     startMs !== null && endMs !== null && !Number.isNaN(startMs) && !Number.isNaN(endMs)
       ? Math.max(0, (endMs - startMs) / 3600000)
       : null;
-  const unitPrice = unitPriceOf(order.car_type);
-  const amount = estimateAmount(order.car_type, order.duration_hours);
+  const serviceOption = SERVICE_OPTIONS.find(
+    (item) => item.value === order.service_type
+  );
+  const isService = isServiceOrder(order);
+  const unitPrice = serviceOption?.unitPrice ?? unitPriceOf(order.car_type);
+  const amount = orderAmountOf(order);
 
   return (
     <div className="min-h-screen bg-gray-50 p-4">
@@ -62,9 +68,11 @@ export default function CoachSettlementPage() {
             {amount === null ? "—" : `¥${amount.toFixed(2)}`}
           </p>
           <p className="mt-3 text-xs text-gray-400">
-            {unitPrice > 0
-              ? `¥${unitPrice}/小时 × ${order.duration_hours} 小时`
-              : "该车型暂无单价"}
+            {isService && serviceOption
+              ? `¥${serviceOption.unitPrice}/${serviceOption.unit} × ${order.service_quantity} ${serviceOption.unit}`
+              : unitPrice > 0
+                ? `¥${unitPrice}/小时 × ${order.duration_hours} 小时`
+                : "该车型暂无单价"}
           </p>
         </div>
 
@@ -88,8 +96,8 @@ export default function CoachSettlementPage() {
             </span>
           </div>
           <div className="flex justify-between text-sm">
-            <span className="text-gray-500">车型</span>
-            <span>{formatCarType(order.car_type)}</span>
+            <span className="text-gray-500">订单内容</span>
+            <span>{formatOrderSpec(order)}</span>
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-gray-500">开始时间</span>
@@ -104,8 +112,14 @@ export default function CoachSettlementPage() {
             <span>{actualHours === null ? "—" : formatDuration(actualHours)}</span>
           </div>
           <div className="flex justify-between text-sm">
-            <span className="text-gray-500">计费时长</span>
-            <span>{order.duration_hours} 小时</span>
+            <span className="text-gray-500">
+              {isService ? "服务数量" : "计费时长"}
+            </span>
+            <span>
+              {isService
+                ? `${order.service_quantity} ${serviceOption?.unit ?? ""}`
+                : `${order.duration_hours} 小时`}
+            </span>
           </div>
           <div className="flex justify-between border-t pt-2 text-sm font-medium">
             <span>应付金额</span>
