@@ -8,12 +8,17 @@ from typing import Any
 from umcp_core.core.domain import DomainTag, SpatioTemporalConstraint
 from umcp_core.core.task import StandardTask
 
+from .cancel_policy import ORDER_KIND_ESCORT, ORDER_KIND_SERVICE
+
 
 class EscortTask(StandardTask):
     """陪驾服务任务（标准化任务）。
 
     封装集合点、车型需求、技能标签需求、预期时长等字段。
     实时模式下，actual_hours 默认等于 duration_hours，服务完成时可由调用方更新。
+
+    订单类别（order_kind）随订单固化：陪驾单为 escort，有 service_type 的服务单为 service；
+    超时与取消策略按该类别从规则配置读取（见 cancel_policy）。
     """
 
     _task_type_name = "escort"
@@ -48,6 +53,10 @@ class EscortTask(StandardTask):
         self.order_type = order_type
         self.scheduled_at = scheduled_at
         self.coach_level_pref = coach_level_pref
+        # 订单类别：服务单（有 service_type）为上门服务，其余为陪驾
+        self.order_kind = (
+            ORDER_KIND_SERVICE if service_type else ORDER_KIND_ESCORT
+        )
 
         self.structured_fields["car_type"] = car_type
         # 集合点坐标同时写入结构化字段：Task 仓储不持久化 spatio_temporal，
@@ -57,6 +66,7 @@ class EscortTask(StandardTask):
         self.structured_fields["required_skills"] = required_skills or []
         self.structured_fields["duration_hours"] = duration_hours
         self.structured_fields["order_type"] = order_type
+        self.structured_fields["order_kind"] = self.order_kind
         self.structured_fields["scheduled_at"] = (
             scheduled_at.isoformat() if scheduled_at else None
         )

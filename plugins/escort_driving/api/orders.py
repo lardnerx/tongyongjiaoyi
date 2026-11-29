@@ -26,6 +26,12 @@ from umcp_core.transport.errors import (
     ValidationError,
 )
 from umcp_core.transport.schemas import Envelope, ok
+from ..cancel_policy import (
+    ORDER_KIND_ESCORT,
+    ORDER_KIND_SERVICE,
+    cancel_policy,
+    normalize_order_kind,
+)
 from ..services import (
     credential_label,
     get_offering,
@@ -81,6 +87,8 @@ class OrderInfo(BaseModel):
 
     task_id: str
     order_type: str
+    # 订单类别：escort=陪驾，service=上门/应急服务
+    order_kind: str = ORDER_KIND_ESCORT
     status: str
     demander_id: str
     car_type: str
@@ -130,6 +138,16 @@ def _order_type_of(task: EscortTask) -> str:
         getattr(task, "order_type", None)
         or task.structured_fields.get("order_type")
         or "REALTIME"
+    )
+
+
+def _order_kind_of(task: Any) -> str:
+    """取订单类别：优先读订单对象上的固化值，历史订单按 service_type 回退。"""
+    kind = getattr(task, "order_kind", None) or task.structured_fields.get(
+        "order_kind"
+    )
+    return normalize_order_kind(
+        kind, task.structured_fields.get("service_type")
     )
 
 
@@ -543,6 +561,7 @@ def _task_to_order_info(task: EscortTask, server: Any | None = None) -> OrderInf
     return OrderInfo(
         task_id=task.task_id,
         order_type=_order_type_of(task),
+        order_kind=_order_kind_of(task),
         status=task.status,
         demander_id=task.demander_id,
         car_type=task.structured_fields.get("car_type", ""),
@@ -903,18 +922,31 @@ async def cancel_order(
         raise IllegalStateError(message="订单已完成，不能取消")
 
     rule_config = getattr(server, "rule_config", None)
+    order_kind = _order_kind_of(task)
     penalty = 0.0
+    penalty_reason = ""
 
-    # 预约单：计算罚分并扣除信用分
     if _order_type_of(task) == "SCHEDULED":
+        # 预约单：按距预约时间的梯度扣信用分（仅陪驾预约单会进入该分支）
         scheduled_at = getattr(task, "scheduled_at", None)
         penalty = _calculate_scheduled_penalty(rule_config, scheduled_at)
-        if penalty > 0:
-            engine = server.trust_engine_for(task.domain_tag.value)
-            if engine is not None:
-                engine.apply_penalty(
-                    task.demander_id, penalty, reason="预约单取消"
-                )
+        penalty_reason = "预约单取消"
+    elif task.assigned_resource_id:
+        # 实时单：司机已接单后取消按类别罚分（服务单默认 1 分，陪驾默认 0 分）
+        policy = cancel_policy(order_kind, rule_config)
+        penalty = float(policy["after_assign_penalty"])
+        penalty_reason = (
+            "上门服务单接单后取消"
+            if order_kind == ORDER_KIND_SERVICE
+            else "陪驾单接单后取消"
+        )
+
+    if penalty > 0:
+        engine = server.trust_engine_for(task.domain_tag.value)
+        if engine is not None:
+            engine.apply_penalty(
+                task.demander_id, penalty, reason=penalty_reason
+            )
 
     # 取消 task
     task.bind_event_bus(server.event_bus)
@@ -954,12 +986,25 @@ async def cancel_order(
     return ok(info.model_dump())
 
 
+class KindCancelRules(BaseModel):
+    """单一订单类别的超时与取消策略。"""
+
+    timeout_seconds: int
+    expand_after_seconds: int
+    after_assign_penalty: float
+
+
 class CancelRulesResponse(BaseModel):
-    """取消规则响应。"""
+    """取消规则响应。
+
+    timeout_seconds / expand_after_seconds 保留为陪驾实时单字段（兼容旧前端），
+    kinds 提供按订单类别区分的完整策略。
+    """
 
     timeout_seconds: int
     expand_after_seconds: int
     penalty_tiers: list[dict[str, Any]]
+    kinds: dict[str, KindCancelRules]
 
 
 @router.get("/cancel-rules", response_model=Envelope)
@@ -972,17 +1017,19 @@ async def get_cancel_rules(
     if rule_config is None:
         raise IllegalStateError(message="规则配置中心未注册")
 
+    escort_rules = cancel_policy(ORDER_KIND_ESCORT, rule_config)
+    service_rules = cancel_policy(ORDER_KIND_SERVICE, rule_config)
     return ok(
         CancelRulesResponse(
-            timeout_seconds=rule_config.get(
-                "escort.cancel.realtime.timeout_seconds", default=300
-            ),
-            expand_after_seconds=rule_config.get(
-                "escort.cancel.realtime.expand_after_seconds", default=30
-            ),
+            timeout_seconds=escort_rules["timeout_seconds"],
+            expand_after_seconds=escort_rules["expand_after_seconds"],
             penalty_tiers=rule_config.get(
                 "escort.cancel.scheduled.penalty_tiers", default=[]
             ),
+            kinds={
+                ORDER_KIND_ESCORT: KindCancelRules(**escort_rules),
+                ORDER_KIND_SERVICE: KindCancelRules(**service_rules),
+            },
         ).model_dump()
     )
 

@@ -200,3 +200,100 @@ def test_cancel_terminal_task_returns_409(app_client):
         headers=headers,
     )
     assert resp.status_code == 409
+
+
+# ---------- 按订单类别区分的取消罚分 ----------
+
+
+def _create_service_task(server, user_id="student1"):
+    """构造已发布的上门服务实时单（order_kind=service）。"""
+    from plugins.escort_driving.tasks import EscortTask
+
+    task = EscortTask(
+        demander_id=user_id,
+        origin_lat=39.9,
+        origin_lng=116.4,
+        car_type="",
+        required_skills=[],
+        duration_hours=1,
+        order_type="REALTIME",
+        service_type="tire",
+        service_name="补胎",
+        service_quantity=1.0,
+    )
+    task.bind_event_bus(server.event_bus)
+    task.publish_for_claim()
+    server.task_repo.save(task)
+    return task
+
+
+def _assign(task, coach_id="coach1"):
+    """模拟司机已接单（任务在构造时已绑定事件总线）。"""
+    task.assign_to(coach_id)
+    return task
+
+
+def _seed_demander_rating(server, user_id="student1", score=4.0):
+    """写入正向评分，便于观察取消扣分效果。"""
+    from umcp_core.layers.l5.trust import Evaluation
+
+    engine = server.trust_engine_for("escort")
+    engine.record_evaluation(
+        Evaluation(
+            evaluator_id="coach1",
+            evaluatee_id=user_id,
+            task_id="history_task",
+            ratings={
+                "teaching_ability": score,
+                "patience": score,
+                "safety_record": score,
+            },
+            comment="",
+        )
+    )
+    return engine
+
+
+def test_cancel_assigned_service_order_charges_penalty(app_client):
+    """服务单司机接单后取消：扣 1.0 信用分。"""
+    client, server = app_client
+    task = _create_service_task(server)
+    _assign(task)
+    server.task_repo.save(task)
+    engine = _seed_demander_rating(server, task.demander_id)
+
+    resp = client.post(
+        f"/api/v1/escort/orders/{task.task_id}/cancel",
+        headers=_auth_headers(server, task.demander_id),
+    )
+    assert resp.status_code == 200
+    assert resp.json()["data"]["cancel_penalty"] == 1.0
+    assert engine.evaluate(task.demander_id).overall_score == 3.0
+
+
+def test_cancel_assigned_realtime_escort_no_penalty(app_client):
+    """陪驾实时单司机接单后取消：默认不扣分。"""
+    client, server = app_client
+    task = _create_realtime_task(server)
+    _assign(task)
+    server.task_repo.save(task)
+
+    resp = client.post(
+        f"/api/v1/escort/orders/{task.task_id}/cancel",
+        headers=_auth_headers(server, task.demander_id),
+    )
+    assert resp.status_code == 200
+    assert resp.json()["data"]["cancel_penalty"] == 0.0
+
+
+def test_cancel_service_order_before_assign_no_penalty(app_client):
+    """服务单司机接单前取消：不扣分。"""
+    client, server = app_client
+    task = _create_service_task(server)
+
+    resp = client.post(
+        f"/api/v1/escort/orders/{task.task_id}/cancel",
+        headers=_auth_headers(server, task.demander_id),
+    )
+    assert resp.status_code == 200
+    assert resp.json()["data"]["cancel_penalty"] == 0.0

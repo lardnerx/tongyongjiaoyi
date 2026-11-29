@@ -38,6 +38,11 @@ vi.mock("@/hooks/use-cancel-rules", () => ({
       penalty_tiers: [],
     },
     calculatePenalty: () => 0,
+    kindRules: () => ({
+      timeout_seconds: 60,
+      expand_after_seconds: 30,
+      after_assign_penalty: 0,
+    }),
   }),
 }));
 

@@ -25,6 +25,10 @@
   "rule_defaults": {
     "escort.cancel.realtime.timeout_seconds": 300,
     "escort.cancel.realtime.expand_after_seconds": 30,
+    "escort.cancel.realtime.after_assign_penalty": 0.0,
+    "escort.cancel.service.timeout_seconds": 600,
+    "escort.cancel.service.expand_after_seconds": 60,
+    "escort.cancel.service.after_assign_penalty": 1.0,
     "escort.match.realtime.radius_km": 5.0,
     "escort.pricing.car_type_hourly": {
       "economy": 100.0,

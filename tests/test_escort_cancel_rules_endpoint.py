@@ -47,6 +47,17 @@ def test_get_cancel_rules(app_client):
         {"hours_before": 4, "penalty": 1.0},
         {"hours_before": 0, "penalty": 2.0},
     ]
+    # 按订单类别下发的策略：陪驾 5 分钟、服务单 10 分钟
+    assert data["kinds"]["escort"] == {
+        "timeout_seconds": 300,
+        "expand_after_seconds": 30,
+        "after_assign_penalty": 0.0,
+    }
+    assert data["kinds"]["service"] == {
+        "timeout_seconds": 600,
+        "expand_after_seconds": 60,
+        "after_assign_penalty": 1.0,
+    }
 
 
 def test_get_cancel_rules_reflects_overrides(app_client):
@@ -63,4 +74,8 @@ def test_get_cancel_rules_reflects_overrides(app_client):
         headers=_auth_headers(server),
     )
     assert resp.status_code == 200
-    assert resp.json()["data"]["timeout_seconds"] == 120
+    data = resp.json()["data"]
+    assert data["timeout_seconds"] == 120
+    # 运营改陪驾超时不影响服务单类别
+    assert data["kinds"]["escort"]["timeout_seconds"] == 120
+    assert data["kinds"]["service"]["timeout_seconds"] == 600

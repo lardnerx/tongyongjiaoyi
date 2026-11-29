@@ -164,3 +164,72 @@ async def test_scheduled_task_not_affected_by_realtime_worker():
 
     refreshed = server.task_repo.find_by_id(task.task_id)
     assert refreshed.status == "published"  # 预约单保持 published 状态，未被取消
+
+
+# ---------- 按订单类别区分的超时策略 ----------
+
+
+def _make_service_task(created_seconds_ago: int, service_type: str = "tire"):
+    """构造上门服务实时单（默认超时 600 秒，与陪驾 300 秒区分）。"""
+    from plugins.escort_driving.tasks import EscortTask
+
+    task = EscortTask(
+        demander_id="student1",
+        origin_lat=39.9,
+        origin_lng=116.4,
+        car_type="",
+        required_skills=[],
+        duration_hours=1,
+        order_type="REALTIME",
+        service_type=service_type,
+        service_name="补胎",
+        service_quantity=1.0,
+    )
+    task.created_at = datetime.utcnow() - timedelta(seconds=created_seconds_ago)
+    task.bind_event_bus(EventBus())
+    task.publish_for_claim()
+    return task
+
+
+@pytest.mark.asyncio
+async def test_service_order_uses_service_timeout():
+    """服务单按 600 秒超时：70 秒不取消，700 秒取消（陪驾覆盖为 60 秒）。"""
+    server = _make_server_with_rules(timeout=60, expand_after=30)
+
+    task = _make_service_task(created_seconds_ago=70)
+    server.task_repo.save(task)
+
+    worker = RealtimeCancelWorker()
+    await worker.run(context={"server": server})
+    assert server.task_repo.find_by_id(task.task_id).status == "published"
+
+    task2 = _make_service_task(created_seconds_ago=700)
+    server.task_repo.save(task2)
+    await worker.run(context={"server": server})
+    assert server.task_repo.find_by_id(task2.task_id).status == "cancelled"
+
+
+@pytest.mark.asyncio
+async def test_service_order_expand_after_60_seconds():
+    """服务单 60 秒才扩圈：35 秒不广播，65 秒广播一次。"""
+    server = _make_server_with_rules(timeout=60, expand_after=30)
+    fake_ws = _FakeWsManager()
+    server.ws_manager = fake_ws
+
+    early = _make_service_task(created_seconds_ago=35)
+    server.task_repo.save(early)
+
+    worker = RealtimeCancelWorker()
+    await worker.run(context={"server": server})
+    assert not [
+        m for m in fake_ws.broadcasts if m.get("data", {}).get("expanded") is True
+    ], "服务单 35 秒不应扩圈"
+
+    later = _make_service_task(created_seconds_ago=65)
+    server.task_repo.save(later)
+    await worker.run(context={"server": server})
+    expanded = [
+        m for m in fake_ws.broadcasts if m.get("data", {}).get("expanded") is True
+    ]
+    assert len(expanded) == 1, "服务单 65 秒应扩圈一次"
+    assert expanded[0]["data"]["order_kind"] == "service"

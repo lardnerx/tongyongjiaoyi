@@ -123,10 +123,15 @@ export type OrderStatus =
   | "completed"
   | "cancelled";
 
+/** 订单类别：escort=陪驾，service=上门/应急服务。 */
+export type OrderKind = "escort" | "service";
+
 /** 订单信息。 */
 export interface OrderInfo {
   task_id: string;
   order_type: string;
+  /** 订单类别：陪驾 escort / 上门服务 service。 */
+  order_kind?: OrderKind | string | null;
   status: OrderStatus;
   demander_id: string;
   car_type: string;
@@ -241,11 +246,21 @@ export interface DealStatusInfo {
   task_id: string;
 }
 
+/** 单一订单类别的超时与取消策略。 */
+export interface KindCancelRules {
+  timeout_seconds: number;
+  expand_after_seconds: number;
+  /** 司机接单后取消扣除的信用分。 */
+  after_assign_penalty: number;
+}
+
 /** 取消规则配置。 */
 export interface CancelRules {
   timeout_seconds: number;
   expand_after_seconds: number;
   penalty_tiers: PenaltyTier[];
+  /** 按订单类别区分配置（escort/service）；旧后端未下发时回退顶层字段。 */
+  kinds?: Record<string, KindCancelRules>;
 }
 
 /** 罚分梯度档位。 */

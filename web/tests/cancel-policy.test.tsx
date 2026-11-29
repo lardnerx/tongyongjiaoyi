@@ -59,4 +59,44 @@ describe("useCancelRules", () => {
     const near = new Date("2026-08-03T11:00:00Z");
     expect(result.current.calculatePenalty(near, now)).toBe(2.0);
   });
+
+  it("应按订单类别返回超时与接单后罚分", async () => {
+    (apiClient.get as any).mockResolvedValue({
+      timeout_seconds: 300,
+      expand_after_seconds: 30,
+      penalty_tiers: [],
+      kinds: {
+        escort: {
+          timeout_seconds: 300,
+          expand_after_seconds: 30,
+          after_assign_penalty: 0,
+        },
+        service: {
+          timeout_seconds: 600,
+          expand_after_seconds: 60,
+          after_assign_penalty: 1,
+        },
+      },
+    });
+    const { result } = renderHook(() => useCancelRules(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.data).toBeDefined());
+
+    expect(result.current.kindRules("service").timeout_seconds).toBe(600);
+    expect(result.current.kindRules("service").after_assign_penalty).toBe(1);
+    expect(result.current.kindRules("escort").timeout_seconds).toBe(300);
+    expect(result.current.kindRules("escort").after_assign_penalty).toBe(0);
+  });
+
+  it("后端未下发 kinds 时应回退顶层字段", async () => {
+    (apiClient.get as any).mockResolvedValue({
+      timeout_seconds: 120,
+      expand_after_seconds: 20,
+      penalty_tiers: [],
+    });
+    const { result } = renderHook(() => useCancelRules(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.data).toBeDefined());
+
+    expect(result.current.kindRules("escort").timeout_seconds).toBe(120);
+    expect(result.current.kindRules("escort").expand_after_seconds).toBe(20);
+  });
 });

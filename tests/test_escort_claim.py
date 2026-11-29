@@ -434,6 +434,24 @@ def test_service_order_locks_required_credentials(client_and_server):
 
     task = server.task_repo.find_by_id(task_id)
     assert task.structured_fields["required_credentials"] == ["roadside_assistance"]
+    # 订单类别随订单下发：服务单为 service，陪驾单为 escort
+    resp = client.get(
+        f"/api/v1/escort/orders/{task_id}",
+        headers=_auth_headers(server, "u1"),
+    )
+    assert resp.json()["data"]["order_kind"] == "service"
+
+
+def test_escort_order_kind_is_escort(client_and_server):
+    """陪驾单 order_kind 为 escort。"""
+    client, server = client_and_server
+    task_id = _create_order(client, server)
+
+    resp = client.get(
+        f"/api/v1/escort/orders/{task_id}",
+        headers=_auth_headers(server, "u1"),
+    )
+    assert resp.json()["data"]["order_kind"] == "escort"
 
 
 def test_claim_service_order_rejected_without_category_credential(client_and_server):

@@ -117,7 +117,15 @@ export default function StudentOrderDetailPage() {
 
   const cancelRules = useCancelRules();
   const [showCancelDialog, setShowCancelDialog] = useState(false);
+  // 超时与取消策略按订单类别区分：陪驾 escort、上门/应急服务 service
+  const orderKind = order?.order_kind === "service" ? "service" : "escort";
+  const kindCancelRules = cancelRules.kindRules(orderKind);
   const scheduledPenalty = cancelRules.calculatePenalty(order?.scheduled_at ?? null);
+  // 实时单：司机未接单免费取消，接单后按类别扣分（服务单默认 1 分、陪驾默认 0 分）
+  const realtimePenalty = order?.assigned_resource_id
+    ? kindCancelRules.after_assign_penalty
+    : 0;
+  const cancelPenalty = isScheduled ? scheduledPenalty : realtimePenalty;
 
   if (isLoading) return <div className="p-4">加载中...</div>;
   if (!order) return <div className="p-4">订单不存在</div>;
@@ -265,7 +273,7 @@ export default function StudentOrderDetailPage() {
               <span className="text-xs text-yellow-700">剩余等待时间</span>
               <CountdownTimer
                 createdAt={order.created_at ?? new Date().toISOString()}
-                timeoutSeconds={cancelRules.data?.timeout_seconds ?? 300}
+                timeoutSeconds={kindCancelRules.timeout_seconds}
               />
             </div>
           </div>
@@ -356,7 +364,8 @@ export default function StudentOrderDetailPage() {
         <CancelDialog
           open={showCancelDialog}
           orderType={order.order_type as "REALTIME" | "SCHEDULED"}
-          penalty={isScheduled ? scheduledPenalty : 0}
+          penalty={cancelPenalty}
+          assigned={Boolean(order.assigned_resource_id)}
           onConfirm={async () => {
             await apiClient.post(`/escort/orders/${taskId}/cancel`, {});
             setShowCancelDialog(false);
