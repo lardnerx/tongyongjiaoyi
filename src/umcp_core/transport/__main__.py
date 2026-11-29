@@ -101,6 +101,15 @@ def main() -> None:
         sms_access_key_secret=config.sms_access_key_secret,
         sms_sign_name=config.sms_sign_name,
         sms_template_code=config.sms_template_code,
+        # 邮件通知（SMTP）
+        smtp_host=config.smtp_host,
+        smtp_port=config.smtp_port,
+        smtp_user=config.smtp_user,
+        smtp_password=config.smtp_password,
+        smtp_from=config.smtp_from,
+        smtp_from_name=config.smtp_from_name,
+        smtp_security=config.smtp_security,
+        smtp_timeout=config.smtp_timeout,
     )
     server.payment_gateway_config = payment_gw_config
 
@@ -139,6 +148,18 @@ def main() -> None:
     else:
         sms_mode = "开发(控制台输出)"
     print(f"[UMCP] 短信通知: {sms_mode}模式", file=sys.stderr)
+
+    # 邮件配置校验
+    if config.has_smtp_config:
+        if not config.smtp_user and config.smtp_security != "none":
+            print(
+                "[UMCP] ⚠️ SMTP 未配置登录账号（SMTP_USER），若服务器需要认证将发送失败",
+                file=sys.stderr,
+            )
+        email_mode = f"生产(SMTP {config.smtp_host}:{config.smtp_port or '默认端口'})"
+    else:
+        email_mode = "开发(控制台输出)"
+    print(f"[UMCP] 邮件通知: {email_mode}", file=sys.stderr)
 
     server.start()
     app = create_app(server, config)

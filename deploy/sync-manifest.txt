@@ -105,3 +105,5 @@ web/src/components/ui/button.tsx
 web/src/components/ui/card.tsx
 web/src/components/ui/input.tsx
 web/tailwind.config.ts
+src/umcp_core/shared/notification/__init__.py
+src/umcp_core/shared/notification/email_channel.py

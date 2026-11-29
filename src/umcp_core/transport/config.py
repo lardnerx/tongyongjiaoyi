@@ -57,6 +57,15 @@ class TransportConfig:
     sms_access_key_secret: str = ""
     sms_sign_name: str = ""
     sms_template_code: str = ""
+    # 邮件通知配置（SMTP）
+    smtp_host: str = ""
+    smtp_port: int = 0
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_from_name: str = ""
+    smtp_security: str = "ssl"
+    smtp_timeout: int = 10
 
     @classmethod
     def from_env(cls) -> "TransportConfig":
@@ -104,7 +113,21 @@ class TransportConfig:
             sms_access_key_secret=os.getenv("ALIYUN_SMS_ACCESS_KEY_SECRET", ""),
             sms_sign_name=os.getenv("ALIYUN_SMS_SIGN_NAME", ""),
             sms_template_code=os.getenv("ALIYUN_SMS_TEMPLATE_CODE", ""),
+            # 邮件通知配置（SMTP）
+            smtp_host=os.getenv("SMTP_HOST", "").strip(),
+            smtp_port=_env_int("SMTP_PORT", 0),
+            smtp_user=os.getenv("SMTP_USER", "").strip(),
+            smtp_password=os.getenv("SMTP_PASSWORD", ""),
+            smtp_from=os.getenv("SMTP_FROM", "").strip(),
+            smtp_from_name=os.getenv("SMTP_FROM_NAME", "").strip(),
+            smtp_security=os.getenv("SMTP_SECURITY", "ssl").strip().lower(),
+            smtp_timeout=_env_int("SMTP_TIMEOUT", 10),
         )
+
+    @property
+    def has_smtp_config(self) -> bool:
+        """检查是否配置了可用的 SMTP 发信参数。"""
+        return bool(self.smtp_host and (self.smtp_from or self.smtp_user))
 
     @property
     def has_wechat_config(self) -> bool:

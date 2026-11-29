@@ -144,6 +144,40 @@ def test_sms_channel_uses_production_when_configured():
     channel = server.notification_center._channels["SMS"]
     assert channel._production is True
 
+
+def test_email_channel_registered_in_dev_mode():
+    """未配置 SMTP 时邮件渠道仍注册，但处于开发模式。"""
+    from umcp_core.server import UMCPServer
+    from plugins.escort_driving import register_plugin
+
+    server = UMCPServer()
+    server.use_in_memory_repositories()
+    register_plugin(server)
+
+    channel = server.notification_center._channels["EMAIL"]
+    assert channel.is_production is False
+
+
+def test_email_channel_uses_production_when_configured():
+    """配置 SMTP 地址与账号后，邮件渠道应进入生产模式。"""
+    from umcp_core.server import UMCPServer
+    from plugins.escort_driving import register_plugin
+
+    server = UMCPServer()
+    server.use_in_memory_repositories()
+    server.payment_gateway_config = {
+        "smtp_host": "smtp.exmail.qq.com",
+        "smtp_user": "service@jishi100.online",
+        "smtp_password": "secret",
+        "smtp_from": "service@jishi100.online",
+        "smtp_security": "ssl",
+    }
+    register_plugin(server)
+
+    channel = server.notification_center._channels["EMAIL"]
+    assert channel.is_production is True
+
+
 def test_notification_center_uses_injected_repository():
     """通知中心应使用 server 注入的仓储做站内消息留痕。"""
     from umcp_core.server import UMCPServer
@@ -156,9 +190,10 @@ def test_notification_center_uses_injected_repository():
     assert server.notification_center._store is server.notification_repo
 
 def test_business_notifications_use_in_app_not_sms():
-    """业务通知应走站内消息 + WS，不再发短信。"""
+    """业务通知应走站内消息 + WS，不再发短信；邮件默认不参与。"""
     from plugins.escort_driving import _NOTIFY_CHANNELS
 
     assert "IN_APP" in _NOTIFY_CHANNELS
     assert "WS_PUSH" in _NOTIFY_CHANNELS
     assert "SMS" not in _NOTIFY_CHANNELS
+    assert "EMAIL" not in _NOTIFY_CHANNELS

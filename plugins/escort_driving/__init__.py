@@ -8,13 +8,17 @@ plugin.json 中的声明性配置由 server._apply_manifest 处理（task_types�
 from __future__ import annotations
 
 import logging
+import os
 from typing import TYPE_CHECKING
 
 logger = logging.getLogger(__name__)
 
 # 业务通知渠道：站内消息（由 NotificationCenter 落库）+ WebSocket 实时推送。
 # 短信仅保留渠道实现供后续验证码等场景使用，业务通知不再走短信。
+# 邮件默认关闭，设置 UMCP_NOTIFY_EMAIL_ENABLED=true 后追加到业务通知渠道。
 _NOTIFY_CHANNELS = ["IN_APP", "WS_PUSH"]
+if os.getenv("UMCP_NOTIFY_EMAIL_ENABLED", "false").strip().lower() == "true":
+    _NOTIFY_CHANNELS.append("EMAIL")
 
 if TYPE_CHECKING:
     from umcp_core.server import UMCPServer
@@ -196,6 +200,9 @@ def _setup_notification_center(server: "UMCPServer") -> None:
     # 3. 注册短信渠道
     _setup_sms_channel(server, center)
 
+    # 3.1 注册邮件渠道
+    _setup_email_channel(server, center)
+
     # 4. 注册通知模板（由清单 notification_templates 声明）
     _register_templates(server, center)
 
@@ -255,6 +262,59 @@ def _setup_sms_channel(server: "UMCPServer", center: "NotificationCenter") -> No
         provider,
         mode,
     )
+
+
+def _setup_email_channel(server: "UMCPServer", center: "NotificationCenter") -> None:
+    """注册邮件渠道（未配置 SMTP 时降级为控制台输出）。"""
+    from umcp_core.shared.notification.email_channel import EmailChannel
+
+    gateway_config = getattr(server, "payment_gateway_config", {})
+    channel = EmailChannel(
+        host=gateway_config.get("smtp_host", ""),
+        port=int(gateway_config.get("smtp_port") or 0),
+        username=gateway_config.get("smtp_user", ""),
+        password=gateway_config.get("smtp_password", ""),
+        sender=gateway_config.get("smtp_from", ""),
+        sender_name=gateway_config.get("smtp_from_name", ""),
+        security=gateway_config.get("smtp_security", "ssl") or "ssl",
+        timeout=float(gateway_config.get("smtp_timeout") or 10),
+        email_resolver=_make_email_resolver(server),
+    )
+    center.register_channel("EMAIL", channel)
+    mode = "production" if channel.is_production else "console(dev)"
+    logger.info("[NOTIFY] EMAIL 渠道已注册: mode=%s", mode)
+
+
+def _make_email_resolver(server: "UMCPServer"):
+    """创建邮箱解析器。
+
+    优先取 credential 仓库中 type=email 的凭证，
+    其次回退到 user.metadata["email"]，兜底返回空字符串。
+    """
+
+    def resolve(user_id: str) -> str:
+        """根据 user_id 查找邮箱地址。"""
+        try:
+            cred_repo = getattr(server, "credential_repo", None)
+            if cred_repo:
+                for cred in cred_repo.find_by_user(user_id):
+                    if cred.type == "email":
+                        return cred.value.strip()
+        except Exception:
+            pass
+        try:
+            user_repo = getattr(server, "user_repo", None)
+            if user_repo:
+                user = user_repo.find_by_id(user_id)
+                if user and user.metadata:
+                    email = user.metadata.get("email", "")
+                    if email:
+                        return str(email).strip()
+        except Exception:
+            pass
+        return ""
+
+    return resolve
 
 
 def _make_phone_resolver(server: "UMCPServer"):
