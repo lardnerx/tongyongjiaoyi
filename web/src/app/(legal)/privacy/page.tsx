@@ -4,16 +4,22 @@ export const metadata = {
   title: "隐私政策",
 };
 
+const COMPANY_NAME =
+  process.env.NEXT_PUBLIC_COMPANY_NAME ?? "深圳市华创科信息技术有限公司";
+const ICP_NUMBER = process.env.NEXT_PUBLIC_ICP_NUMBER ?? "粤ICP备2026155792号";
+const CONTACT_EMAIL =
+  process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "24338@qq.com";
+
 export default function PrivacyPage() {
   return (
     <div className="space-y-6 text-sm leading-7 text-gray-600">
       <header className="space-y-2 border-b border-gray-100 pb-5">
         <h1 className="text-xl font-semibold text-gray-900">隐私政策</h1>
-        <p className="text-xs text-gray-400">更新日期：2026年11月29日</p>
+        <p className="text-xs text-gray-400">更新日期：2026年11月30日</p>
       </header>
 
       <p>
-        深圳市华创科信息技术有限公司（以下简称“我们”）深知个人信息对您的重要性，并会尽力保护您的个人信息安全。本政策说明我们在您使用即时百分百城市即时服务平台（以下简称“本平台”）时，如何收集、使用、存储、共享和保护您的个人信息，以及您享有的相关权利。
+        {COMPANY_NAME}（以下简称“我们”）深知个人信息对您的重要性，并会尽力保护您的个人信息安全。本政策说明我们在您使用《即时》百分百城市即时服务平台（以下简称“本平台”）时，如何收集、使用、存储、共享和保护您的个人信息，以及您享有的相关权利。
       </p>
 
       <section className="space-y-2">
@@ -35,7 +41,7 @@ export default function PrivacyPage() {
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-gray-900">二、信息的使用目的</h2>
         <p>
-          我们仅在实现以下目的的必要范围内使用您的个人信息：提供账号注册与登录、完成服务匹配与订单履约、处理支付与退款、提供客户服务与争议处理、保障平台安全、依法履行法定义务。
+          我们仅在实现以下目的的必要范围内使用您的个人信息：提供账号注册与登录、完成服务匹配与订单履约、处理支付与退款、发送订单与派单状态通知（站内消息，以及您已绑定的手机号或邮箱）、提供客户服务与争议处理、保障平台安全、依法履行法定义务。
         </p>
       </section>
 
@@ -83,7 +89,7 @@ export default function PrivacyPage() {
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-gray-900">八、第三方服务</h2>
         <p>
-          本平台可能集成地图、支付、短信通知等第三方服务。该等第三方服务由相应服务商独立提供，其信息处理行为适用其自身的隐私政策。
+          本平台可能集成地图、支付、短信与邮件通知等第三方服务。该等第三方服务由相应服务商独立提供，其信息处理行为适用其自身的隐私政策。我们仅向该等服务商提供发送通知所必需的最少信息。
         </p>
       </section>
 
@@ -96,9 +102,14 @@ export default function PrivacyPage() {
 
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-gray-900">十、联系我们</h2>
-        <p>运营主体：深圳市华创科信息技术有限公司</p>
-        <p>客服邮箱：24338@qq.com</p>
-        <p>ICP 备案号：粤ICP备2026155792号</p>
+        <p>运营主体：{COMPANY_NAME}</p>
+        <p>
+          客服邮箱：
+          <a href={`mailto:${CONTACT_EMAIL}`} className="text-blue-500 hover:underline">
+            {CONTACT_EMAIL}
+          </a>
+        </p>
+        <p>ICP 备案号：{ICP_NUMBER}</p>
       </section>
 
       <div className="border-t border-gray-100 pt-5">

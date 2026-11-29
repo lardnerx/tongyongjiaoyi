@@ -15,16 +15,31 @@ const CONTACT_EMAIL =
 
 interface ServiceItem {
   name: string;
+  tag: string;
   description: string;
-  live: boolean;
 }
 
 const SERVICES: ServiceItem[] = [
-  { name: "陪驾", description: "实时呼叫或预约司机，上门陪练", live: true },
-  { name: "应急服务", description: "道路补胎、搭电、新能源应急充电", live: true },
-  { name: "及时维修", description: "水管、电路、门锁等家庭急修", live: true },
-  { name: "即时宠物", description: "上门喂养、遛狗、宠物洗护", live: true },
-  { name: "即时家政", description: "日常保洁、深度清洁、家电清洗", live: true },
+  { name: "陪驾", tag: "实时 / 预约", description: "临时出行直接呼叫，预约可先定时间与教练" },
+  { name: "道路应急", tag: "补胎 · 搭电 · 充电", description: "路边抛锚不用挪车，有资质的师傅接单赶到" },
+  { name: "上门维修", tag: "水电 · 门锁", description: "漏水、跳闸、门锁卡死，师傅带工具上门" },
+  { name: "宠物照护", tag: "遛狗 · 喂养 · 洗护", description: "加班或出差时，毛孩子的日常有人接手" },
+  { name: "家政保洁", tag: "日常 · 深度 · 家电", description: "来客前、搬家后、换季大扫除，按需约人上门" },
+];
+
+const COVERAGE = [
+  {
+    scene: "生活",
+    desc: "家里漏水跳闸、门锁卡住，来客前需要收拾，宠物临时需要遛弯与喂食。",
+  },
+  {
+    scene: "工作",
+    desc: "临时加班、出差与会议改期，出行与照护安排被打乱时，用一个入口补上缺口。",
+  },
+  {
+    scene: "商务",
+    desc: "客户接待、商务出行的用车与道路应急保障，需要可靠且在身边的人。",
+  },
 ];
 
 export default function AboutPage() {
@@ -33,42 +48,54 @@ export default function AboutPage() {
       <header className="flex items-center gap-3 border-b border-gray-100 pb-5">
         <Image
           src="/brand/duck-logo.jpg"
-          alt="即时百分百吉祥物"
+          alt="《即时》百分百黄鸭吉祥物"
           width={44}
           height={44}
           className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-sm"
         />
         <div className="space-y-0.5">
           <h1 className="text-xl font-semibold text-gray-900">关于我们</h1>
-          <p className="text-xs text-gray-400">即时百分百 · 城市即时服务</p>
+          <p className="text-xs text-gray-400">《即时》百分百 · 城市即时服务</p>
         </div>
       </header>
 
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-gray-900">平台简介</h2>
         <p>
-          即时百分百是由{COMPANY_NAME}运营的城市即时服务平台。平台以“即时响应、透明交易、双向信任”为目标，为服务需求方与服务提供方提供在线下单、就近匹配、履约确认、在线支付、双向评价与信用记录等全流程服务。
+          《即时》百分百是由{COMPANY_NAME}运营的城市即时服务平台。平台主张“让即时需求获得即时满足”，
+          把生活、工作与商务中那些等不起的需求，交给附近有资质、能马上到场的人。
         </p>
         <p>
-          平台已上线陪驾、道路应急、上门维修、宠物照护与家政保洁五类服务：客户写下需求并锁定位置，附近具备对应资质的服务者就近接单；签到、计时、签退与支付全程留痕。所有品类共用同一套抢单大厅与履约流程，新增品类以目录与规则配置的方式接入。
+          目前平台覆盖陪驾、道路应急、上门维修、宠物照护与家政保洁五类服务：需求方写下需求并锁定位置，
+          附近具备对应资质的服务者就近接单；签到、计时、签退与支付全程留痕。所有品类共用同一套接单大厅与履约流程，
+          新增品类以目录与规则配置的方式接入，不改变用户已经熟悉的下单方式。
         </p>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-base font-semibold text-gray-900">生活、工作与商务全面覆盖</h2>
+        <ul className="divide-y divide-gray-100 rounded-lg border border-gray-100 bg-gray-50/60 text-xs">
+          {COVERAGE.map((item) => (
+            <li key={item.scene} className="flex gap-3 px-4 py-3">
+              <span className="w-14 shrink-0 font-medium text-gray-700">{item.scene}</span>
+              <span className="min-w-0 flex-1 text-gray-500">{item.desc}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="space-y-3">
         <h2 className="text-base font-semibold text-gray-900">服务范围</h2>
         <ul className="divide-y divide-gray-100 rounded-lg border border-gray-100 bg-gray-50/60 text-xs">
           {SERVICES.map((service) => (
-            <li key={service.name} className="flex items-center gap-3 px-4 py-3">
-              <span className="w-28 shrink-0 text-gray-700">{service.name}</span>
-              <span className="min-w-0 flex-1 text-gray-500">{service.description}</span>
-              <span
-                className={
-                  service.live
-                    ? "shrink-0 rounded-full bg-green-50 px-2 py-0.5 text-[11px] text-green-600"
-                    : "shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-400"
-                }
-              >
-                {service.live ? "已上线" : "即将上线"}
+            <li key={service.name} className="flex items-start gap-3 px-4 py-3">
+              <span className="w-20 shrink-0 text-gray-700">{service.name}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-gray-500">{service.description}</span>
+                <span className="mt-0.5 block text-[11px] text-gray-400">{service.tag}</span>
+              </span>
+              <span className="shrink-0 rounded-full bg-green-50 px-2 py-0.5 text-[11px] text-green-600">
+                已上线
               </span>
             </li>
           ))}
@@ -85,6 +112,24 @@ export default function AboutPage() {
         <p>· 在线支付与对账：支持微信支付，订单款项可查询、可追溯。</p>
         <p>· 履约与安全：签到签退、服务时长记录、异常订单监控。</p>
         <p>· 评价与信用：服务完成后双向互评，形成可积累的信用档案。</p>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-base font-semibold text-gray-900">品牌形象</h2>
+        <div className="overflow-hidden rounded-lg border border-gray-100">
+          <Image
+            src="/brand/duck-hero.jpg"
+            alt="戴着头盔、骑着电动车赶去接单的黄鸭吉祥物"
+            width={720}
+            height={720}
+            className="h-auto w-full object-cover"
+          />
+        </div>
+        <p>
+          平台吉祥物是一只戴着头盔、挎着工具包、骑电动车出发的黄鸭。它代表我们想做的事：
+          需求一出现就上路，而不是让用户在等待里反复确认。黄色是即刻响应的提示色，青绿色是城市的通行色，
+          两者拼成平台的视觉基调。
+        </p>
       </section>
 
       <section className="space-y-3">

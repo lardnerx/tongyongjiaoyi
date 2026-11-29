@@ -4,25 +4,31 @@ export const metadata = {
   title: "用户协议",
 };
 
+const COMPANY_NAME =
+  process.env.NEXT_PUBLIC_COMPANY_NAME ?? "深圳市华创科信息技术有限公司";
+const ICP_NUMBER = process.env.NEXT_PUBLIC_ICP_NUMBER ?? "粤ICP备2026155792号";
+const CONTACT_EMAIL =
+  process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "24338@qq.com";
+
 export default function TermsPage() {
   return (
     <div className="space-y-6 text-sm leading-7 text-gray-600">
       <header className="space-y-2 border-b border-gray-100 pb-5">
         <h1 className="text-xl font-semibold text-gray-900">用户协议</h1>
-        <p className="text-xs text-gray-400">更新日期：2026年11月29日</p>
+        <p className="text-xs text-gray-400">更新日期：2026年11月30日</p>
       </header>
 
       <p>
-        欢迎使用即时百分百城市即时服务平台（以下简称“本平台”）。本平台由深圳市华创科信息技术有限公司（以下简称“我们”）运营。请您在注册、登录或使用本平台服务前，认真阅读并充分理解本协议全部内容。您完成注册、登录或实际使用本平台服务，即视为您已阅读并同意本协议。
+        欢迎使用《即时》百分百城市即时服务平台（以下简称“本平台”）。本平台由{COMPANY_NAME}（以下简称“我们”）运营。请您在注册、登录或使用本平台服务前，认真阅读并充分理解本协议全部内容。您完成注册、登录或实际使用本平台服务，即视为您已阅读并同意本协议。
       </p>
 
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-gray-900">一、服务内容</h2>
         <p>
-          本平台为用户提供需求发布、就近匹配、订单管理、在线支付、评价与信用记录等在线服务，目前覆盖陪驾、道路应急、上门维修、宠物照护与家政保洁五类城市即时服务。平台作为信息与技术服务的提供方，协助需求方与服务提供方达成交易，具体服务内容以平台页面展示为准。
+          本平台为用户提供需求发布、就近匹配、订单管理、在线支付、评价与信用记录等在线服务，目前覆盖陪驾、道路应急、上门维修、宠物照护与家政保洁五类城市即时服务，服务场景涵盖日常生活、工作事务与商务出行。平台作为信息与技术服务的提供方，协助需求方与服务提供方达成交易，具体服务内容以平台页面展示为准。
         </p>
         <p>
-          平台按服务品类校验服务提供方的资质，并通过抢单大厅向附近符合条件的服务提供方推送订单。订单金额在下单时确定并随订单保存，平台后续调整不影响已生成的订单。
+          平台按服务品类校验服务提供方的资质，并通过接单大厅向附近符合条件的服务提供方推送订单。需求发布后，附近服务者实时收到推送；在一定时间内无人接单时，平台会自动扩大推送范围，仍无人接单则结束本次派单。订单金额在下单时确定并随订单保存，平台后续调整不影响已生成的订单。
         </p>
       </section>
 
@@ -49,6 +55,9 @@ export default function TermsPage() {
         </p>
         <p>
           3. 平台可依据业务规则对服务过程进行记录与监督，以保障双方合法权益。
+        </p>
+        <p>
+          4. 订单状态、派单结果与履约提醒会通过平台站内消息发送；如您绑定了邮箱或手机号，我们也可能通过邮件或短信向您发送必要的服务通知。
         </p>
       </section>
 
@@ -116,9 +125,14 @@ export default function TermsPage() {
 
       <section className="space-y-2">
         <h2 className="text-base font-semibold text-gray-900">十二、联系我们</h2>
-        <p>运营主体：深圳市华创科信息技术有限公司</p>
-        <p>客服邮箱：24338@qq.com</p>
-        <p>ICP 备案号：粤ICP备2026155792号</p>
+        <p>运营主体：{COMPANY_NAME}</p>
+        <p>
+          客服邮箱：
+          <a href={`mailto:${CONTACT_EMAIL}`} className="text-blue-500 hover:underline">
+            {CONTACT_EMAIL}
+          </a>
+        </p>
+        <p>ICP 备案号：{ICP_NUMBER}</p>
       </section>
 
       <div className="border-t border-gray-100 pt-5">
