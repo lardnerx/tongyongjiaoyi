@@ -172,6 +172,14 @@ export default function HomePage() {
       </header>
 
       <main>
+        {/* 一句话说明项目是什么，放在页面最前端 */}
+        <div className="border-b border-border/60 bg-primary/5">
+          <p className="mx-auto w-full max-w-6xl px-5 py-2.5 text-center text-xs leading-6 text-muted-foreground sm:text-sm">
+            <span className="font-semibold text-primary">即时百分百</span>
+            是城市即时服务平台：陪驾、道路应急、上门维修、宠物照护、家政保洁，一个入口就近派单，附近有资质的人马上接单。
+          </p>
+        </div>
+
         {/* 首屏 */}
         <section className="relative overflow-hidden">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(900px_420px_at_15%_-10%,rgba(13,148,136,0.16),transparent_62%)]" />
