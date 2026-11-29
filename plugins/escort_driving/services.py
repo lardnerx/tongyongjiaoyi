@@ -30,6 +30,8 @@ class ServiceOffering:
     max_quantity: float = 1.0
     item_label: str | None = None
     item_options: tuple[str, ...] = ()
+    # 该品类抢单所需的 L2 资质（resource.capabilities / user.metadata.credentials）
+    required_credentials: tuple[str, ...] = ()
 
 
 SERVICE_OFFERINGS: tuple[ServiceOffering, ...] = (
@@ -40,6 +42,7 @@ SERVICE_OFFERINGS: tuple[ServiceOffering, ...] = (
         unit="次",
         default_price=50.0,
         description="道路现场补胎、换胎",
+        required_credentials=("roadside_assistance",),
     ),
     ServiceOffering(
         code="jump_start",
@@ -48,6 +51,7 @@ SERVICE_OFFERINGS: tuple[ServiceOffering, ...] = (
         unit="次",
         default_price=50.0,
         description="电瓶亏电快速搭电",
+        required_credentials=("roadside_assistance",),
     ),
     ServiceOffering(
         code="charge",
@@ -61,6 +65,7 @@ SERVICE_OFFERINGS: tuple[ServiceOffering, ...] = (
         quantity_options=(10.0, 20.0, 30.0, 60.0),
         min_quantity=10.0,
         max_quantity=600.0,
+        required_credentials=("roadside_assistance",),
     ),
     ServiceOffering(
         code="repair",
@@ -71,6 +76,7 @@ SERVICE_OFFERINGS: tuple[ServiceOffering, ...] = (
         description="水管、电路、门锁等家庭急修",
         item_label="维修项目",
         item_options=("水管维修", "电路维修", "门锁维修", "其他"),
+        required_credentials=("maintenance",),
     ),
     ServiceOffering(
         code="pet",
@@ -81,6 +87,7 @@ SERVICE_OFFERINGS: tuple[ServiceOffering, ...] = (
         description="上门喂养、遛狗、宠物洗护",
         item_label="服务内容",
         item_options=("上门遛狗", "上门喂养", "宠物洗护"),
+        required_credentials=("pet_care",),
     ),
     ServiceOffering(
         code="housekeeping",
@@ -96,6 +103,7 @@ SERVICE_OFFERINGS: tuple[ServiceOffering, ...] = (
         max_quantity=8.0,
         item_label="服务内容",
         item_options=("日常保洁", "深度清洁", "家电清洗"),
+        required_credentials=("housekeeping",),
     ),
 )
 
@@ -103,6 +111,20 @@ SERVICE_NAMES: dict[str, str] = {item.code: item.name for item in SERVICE_OFFERI
 DEFAULT_SERVICE_UNIT_PRICES: dict[str, float] = {
     item.code: item.default_price for item in SERVICE_OFFERINGS
 }
+
+# 资质中文名：用于抢单准入拒绝提示
+CREDENTIAL_LABELS: dict[str, str] = {
+    "coach_license": "教练资质",
+    "roadside_assistance": "道路救援资质",
+    "maintenance": "维修资质",
+    "pet_care": "宠物服务资质",
+    "housekeeping": "家政服务资质",
+}
+
+
+def credential_label(code: str) -> str:
+    """资质中文名，未知资质回退为原始编码。"""
+    return CREDENTIAL_LABELS.get(code, code)
 
 
 def get_offering(code: str) -> ServiceOffering | None:
@@ -202,6 +224,11 @@ def service_catalog(config: Any = None) -> list[dict[str, Any]]:
                 "item_options": list(offering.item_options),
                 "default_quantity": offering.default_quantity,
                 "quantity_options": list(offering.quantity_options),
+                # 抢单所需资质：前端可展示「需道路救援资质」等提示
+                "required_credentials": list(offering.required_credentials),
+                "required_credentials_label": "、".join(
+                    credential_label(code) for code in offering.required_credentials
+                ),
             }
         )
     return catalog

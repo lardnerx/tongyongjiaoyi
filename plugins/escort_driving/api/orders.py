@@ -27,6 +27,7 @@ from umcp_core.transport.errors import (
 )
 from umcp_core.transport.schemas import Envelope, ok
 from ..services import (
+    credential_label,
     get_offering,
     normalize_service_quantity,
     service_amount,
@@ -232,7 +233,8 @@ def _quote_deal(server: Any, task: Any, deal: Any) -> None:
 #
 # 迁移策略（保证历史教练不被一次性拦死）：
 # 1. 平台尚未采集任何准入数据（无资源、无凭证声明、无评价）→ 放行并告警；
-# 2. 已声明资质但缺 coach_license → 拒绝（数据明确不具备该资质）；
+# 2. 已声明资质但缺少该订单所需资质 → 拒绝（陪驾要求 coach_license，
+#    服务单按品类要求 roadside_assistance / maintenance / pet_care / housekeeping）；
 # 3. 有档案但尚无评价 → 只校验资质，信任分从宽（否则新教练永远接不到
 #    第一单，也就无法积累评价）；
 # 4. 有评价 → 完整走 server.rule_engine（plugin.json 的
@@ -241,6 +243,24 @@ def _quote_deal(server: Any, task: Any, deal: Any) -> None:
 
 _REQUIRED_COACH_CREDENTIAL = "coach_license"
 _ADMISSION_TRUST_FLOOR = 4.0
+
+
+def _required_credentials(task: Any) -> tuple[str, ...]:
+    """订单所需资质：优先取订单对象上的固化值，历史订单按品类回退。
+
+    - 服务单（补胎/充电/维修/宠物/家政）按服务目录的 required_credentials；
+    - 陪驾单要求教练资质 coach_license。
+    """
+    stored = task.structured_fields.get("required_credentials")
+    if stored:
+        return tuple(str(item) for item in stored)
+    service_type = str(task.structured_fields.get("service_type") or "")
+    if service_type:
+        offering = get_offering(service_type)
+        if offering is not None:
+            return offering.required_credentials
+        return ()
+    return (_REQUIRED_COACH_CREDENTIAL,)
 
 
 class _AdmissionUser(User):
@@ -325,10 +345,13 @@ def _check_claim_admission(server: Any, coach_id: str, task: Any) -> None:
         )
         return
 
-    licensed = _REQUIRED_COACH_CREDENTIAL in credentials
-    if credential_declared and not licensed:
+    # 资质按订单品类校验：陪驾要教练资质，上门服务要对应品类资质
+    required = _required_credentials(task)
+    missing = [code for code in required if code not in credentials]
+    if credential_declared and missing:
+        labels = "、".join(credential_label(code) for code in missing)
         raise PermissionDeniedError(
-            message=f"未通过准入校验：缺少教练资质（{_REQUIRED_COACH_CREDENTIAL}）"
+            message=f"未通过准入校验：缺少所需资质（{labels}）"
         )
 
     if not rated:
@@ -337,13 +360,15 @@ def _check_claim_admission(server: Any, coach_id: str, task: Any) -> None:
         )
         return
 
-    if licensed:
-        subject = _AdmissionUser(
-            user_id=coach_id,
-            metadata={"credentials": sorted(credentials)},
-        )
+    subject = _AdmissionUser(
+        user_id=coach_id,
+        metadata={"credentials": sorted(credentials)},
+    )
+    if _REQUIRED_COACH_CREDENTIAL in required:
+        # 陪驾单走完整 L7 准入表达式（资质 + 信任分）
         passed = server.rule_engine.check_access(subject, task)
     else:
+        # 服务品类的资质已在上面按品类校验，L7 表达式含 coach_license 假设，这里只校验信任分
         passed = trust_score >= _ADMISSION_TRUST_FLOOR
     if not passed:
         raise PermissionDeniedError(
@@ -641,6 +666,12 @@ async def create_order(
         task.structured_fields["service_amount"] = service_amount(
             service_type, service_quantity, getattr(server, "rule_config", None)
         )
+    # 抢单资质要求随订单对象固化：服务单按品类，陪驾单要求教练资质
+    task.structured_fields["required_credentials"] = (
+        list(offering.required_credentials)
+        if offering is not None
+        else [_REQUIRED_COACH_CREDENTIAL]
+    )
 
     if req.order_type == "SCHEDULED":
         # 预约单：调 ScheduledMatchStrategy 返回 Top3，不自动 publish

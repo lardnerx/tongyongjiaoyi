@@ -380,3 +380,93 @@ def test_claim_allowed_for_licensed_coach_with_good_trust(client_and_server):
     resp = _claim(client, server, task_id, "coach_1")
     assert resp.status_code == 200
     assert resp.json()["data"]["status"] == "assigned"
+
+
+# ---------- 服务品类准入测试 ----------
+
+
+def _create_service_order(client, server, service_type="charge", quantity=10, demander_id="u1"):
+    """创建服务单并返回 task_id。"""
+    resp = client.post(
+        "/api/v1/escort/orders",
+        json={
+            "demander_id": demander_id,
+            "domain_tag": "escort",
+            "origin_lat": 39.9,
+            "origin_lng": 116.4,
+            "car_type": "",
+            "required_skills": [],
+            "duration_hours": 1,
+            "order_type": "REALTIME",
+            "service_type": service_type,
+            "service_quantity": quantity,
+        },
+        headers=_auth_headers(server, demander_id),
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()["data"]["task_id"]
+
+
+def _register_resource_with_capabilities(server, supplier_id, names):
+    """注册只具备指定 L2 资质的教练资源。"""
+    from plugins.escort_driving.resources import CoachResource
+    from umcp_core.core.domain import DomainTag
+    from umcp_core.core.resource import Capability
+
+    resource = CoachResource(
+        supplier_id=supplier_id,
+        domain_tag=DomainTag.of("escort"),
+        current_lat=39.9,
+        current_lng=116.4,
+        capabilities=[
+            Capability(type="certification", name=name, value="1", verified=True)
+            for name in names
+        ],
+    )
+    server.resource_repo.save(resource)
+    return resource
+
+
+def test_service_order_locks_required_credentials(client_and_server):
+    """服务单把品类资质固化到订单对象上，历史单不依赖目录变更。"""
+    client, server = client_and_server
+    task_id = _create_service_order(client, server, service_type="tire", quantity=None)
+
+    task = server.task_repo.find_by_id(task_id)
+    assert task.structured_fields["required_credentials"] == ["roadside_assistance"]
+
+
+def test_claim_service_order_rejected_without_category_credential(client_and_server):
+    """只有教练资质抢充电单：403，提示缺道路救援资质，订单保持 published。"""
+    client, server = client_and_server
+    task_id = _create_service_order(client, server, service_type="charge", quantity=10)
+    _register_coach(server, "coach_1")
+
+    resp = _claim(client, server, task_id, "coach_1")
+    assert resp.status_code == 403
+    assert "道路救援" in resp.json()["message"]
+    assert server.task_repo.find_by_id(task_id).status == "published"
+
+
+def test_claim_service_order_allowed_with_category_credential(client_and_server):
+    """具备道路救援资质（无教练资质）可抢补胎单。"""
+    client, server = client_and_server
+    task_id = _create_service_order(client, server, service_type="tire", quantity=None)
+    _register_resource_with_capabilities(server, "coach_1", ["roadside_assistance"])
+
+    resp = _claim(client, server, task_id, "coach_1")
+    assert resp.status_code == 200
+    assert resp.json()["data"]["status"] == "assigned"
+
+
+def test_claim_service_order_rejected_when_trust_score_below_floor(client_and_server):
+    """服务单仍需满足信任分门槛：2.0 分抢单 403。"""
+    client, server = client_and_server
+    task_id = _create_service_order(client, server, service_type="tire", quantity=None)
+    _register_resource_with_capabilities(server, "coach_1", ["roadside_assistance"])
+    _record_rating(server, "coach_1", 2.0)
+
+    resp = _claim(client, server, task_id, "coach_1")
+    assert resp.status_code == 403
+    assert "信任分" in resp.json()["message"]
+    assert server.task_repo.find_by_id(task_id).status == "published"
