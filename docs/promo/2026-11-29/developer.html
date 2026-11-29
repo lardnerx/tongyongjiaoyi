@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>开发者版 · 插件化城市服务交易引擎</title>
+<style>
+  :root{
+    --accent:#6d28d9; --accent-2:#a78bfa; --accent-soft:#f5f3ff;
+    --ink:#0f172a; --muted:#5b6678; --bg:#f7f7fb; --card:#ffffff;
+    --line:#e6e4ef; --code:#0f172a; --ok:#15803d;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;color:var(--ink);background:var(--bg);line-height:1.75}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  a{color:inherit}
+  .ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
+  nav.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav.top .wrap{display:flex;align-items:center;justify-content:space-between;height:58px;gap:12px}
+  .brand{font-weight:800;white-space:nowrap}
+  .brand span{color:var(--accent)}
+  .navlinks{display:flex;gap:4px;flex-wrap:wrap}
+  .navlinks a{font-size:13px;color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:999px}
+  .navlinks a:hover{background:var(--accent-soft);color:var(--accent)}
+  .navlinks a.on{background:var(--accent);color:#fff}
+  .hero{position:relative;overflow:hidden;background:linear-gradient(135deg,#0b1020 0%,#1e1b4b 55%,#312e81 100%);color:#fff;padding:68px 0 60px}
+  .hero:after{content:"";position:absolute;width:560px;height:560px;right:-180px;top:-240px;border-radius:50%;background:radial-gradient(circle,rgba(167,139,250,.25),transparent 65%)}
+  .hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:38px;align-items:center;position:relative;z-index:1}
+  .eyebrow{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#c4b5fd;font-weight:800;margin-bottom:14px}
+  .hero h1{font-size:44px;line-height:1.22;margin:0 0 16px;letter-spacing:-.7px}
+  .hero .lead{font-size:16.5px;color:rgba(255,255,255,.85);margin:0 0 22px;max-width:560px}
+  .pill{display:inline-block;font-size:12.5px;padding:6px 13px;border-radius:999px;border:1px solid rgba(196,181,253,.35);background:rgba(196,181,253,.1);color:#ddd6fe;margin:0 8px 8px 0}
+  .hero-stats{display:flex;gap:30px;margin-top:26px;flex-wrap:wrap}
+  .hero-stats b{display:block;font-size:25px;line-height:1.2;color:#c4b5fd}
+  .hero-stats span{font-size:12px;color:rgba(255,255,255,.6)}
+  .hero svg{width:100%;height:auto;display:block}
+  section{padding:58px 0}
+  section.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .sec-head{margin-bottom:28px}
+  .kicker{color:var(--accent);font-size:12.5px;font-weight:800;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+  h2{font-size:30px;line-height:1.35;margin:0 0 10px;letter-spacing:-.4px}
+  .sub{color:var(--muted);max-width:800px;margin:0;font-size:15px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+  .card h3{margin:10px 0 8px;font-size:16.5px}
+  .card p{margin:0;color:var(--muted);font-size:14px}
+  .tag{display:inline-block;font-size:11.5px;padding:3px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:700}
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:13.5px}
+  th,td{padding:11px 13px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#f6f4fd;color:#4a4360;font-weight:700;font-size:12.5px}
+  tr:last-child td{border-bottom:none}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;background:#f3f1fa;padding:1px 5px;border-radius:5px}
+  pre{background:var(--code);color:#e2e8f0;border-radius:14px;padding:18px 20px;overflow:auto;font-size:13px;line-height:1.6;margin:0}
+  pre code{background:none;padding:0;color:inherit;font-size:inherit}
+  pre .c{color:#94a3b8}
+  pre .k{color:#c4b5fd}
+  pre .s{color:#86efac}
+  .stack{display:grid;gap:10px}
+  .layer{display:grid;grid-template-columns:88px 1fr;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+  .layer b{font-size:13px;color:var(--accent);font-family:ui-monospace,Menlo,monospace}
+  .layer span{font-size:13.5px;color:#3f4a5a}
+  .arch{display:grid;gap:12px}
+  .arch-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;align-items:stretch}
+  .box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;font-size:13.5px}
+  .box b{display:block;color:var(--accent);font-size:12px;margin-bottom:3px;letter-spacing:.5px}
+  .arrow{text-align:center;color:#a7a1bd;font-size:18px;line-height:1}
+  .flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+  .step b{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;margin-bottom:8px}
+  .step h4{margin:0 0 4px;font-size:14.5px}
+  .step p{margin:0;font-size:12.5px;color:var(--muted)}
+  .note{border-left:4px solid var(--accent);background:var(--accent-soft);padding:14px 18px;border-radius:0 12px 12px 0;color:#4c1d95;font-size:14px;margin-top:18px}
+  .warn{border-left:4px solid #b45309;background:#fffbeb;padding:14px 18px;border-radius:0 12px 12px 0;color:#7c4a03;font-size:14px;margin-top:18px}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+  .kpi div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+  .kpi b{display:block;font-size:24px;color:var(--accent);line-height:1.3}
+  .kpi span{font-size:12.5px;color:var(--muted)}
+  ol.steps{padding-left:22px}
+  ol.steps li{margin-bottom:10px;font-size:14.5px;color:#344054}
+  footer{padding:40px 0;border-top:1px solid var(--line);background:#fff;color:var(--muted);font-size:13px}
+  footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  @media(max-width:860px){
+    .hero .wrap{grid-template-columns:1fr}
+    .hero h1{font-size:32px}
+    section{padding:40px 0}
+    h2{font-size:24px}
+  }
+  @media print{
+    nav.top{display:none}
+    body{background:#fff}
+    .hero{padding:32px 0}
+    section{padding:26px 0;break-inside:avoid}
+    .card,.kpi div{box-shadow:none}
+    pre{white-space:pre-wrap}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0z"/><path d="M12 17v4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-rule" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/><path d="M18 13v-3"/></symbol>
+  <symbol id="i-data" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+  <symbol id="i-flow" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M10 7h4a3 3 0 0 1 3 3v4"/><path d="M7 10v4a3 3 0 0 0 3 3h4"/></symbol>
+  <symbol id="i-test" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 8a2 2 0 0 0 1.7 3h10.6A2 2 0 0 0 19 17l-5-8V3"/><path d="M8 14h8"/></symbol>
+</svg>
+
+<nav class="top">
+  <div class="wrap">
+    <div class="brand">城市服务 · <span>开发者版</span></div>
+    <div class="navlinks">
+      <a href="driver.html">司机版</a>
+      <a href="user.html">用户版</a>
+      <a href="investor.html">投资者版</a>
+      <a class="on" href="developer.html">开发者版</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">Engineering Overview · UMCP</div>
+      <h1>插件化内核<br>一套代码承载多个服务行业</h1>
+      <p class="lead">七层协议栈 + 插件清单：任务、资源、匹配、交易、信任、智能、治理均为内核能力；新增品类是目录与规则配置，新增行业是插件，而不是复制一套系统。</p>
+      <div>
+        <span class="pill">Python · FastAPI</span>
+        <span class="pill">Next.js App Router</span>
+        <span class="pill">PostgreSQL</span>
+        <span class="pill">WebSocket</span>
+        <span class="pill">Docker</span>
+      </div>
+      <div class="hero-stats">
+        <div><b>7 层</b><span>内核协议栈</span></div>
+        <div><b>1094</b><span>后端测试通过</span></div>
+        <div><b>101</b><span>发布清单条目</span></div>
+      </div>
+    </div>
+    <svg viewBox="0 0 440 340" role="img" aria-label="分层架构与插件示意">
+      <rect x="20" y="20" width="400" height="300" rx="22" fill="rgba(255,255,255,.04)" stroke="rgba(196,181,253,.22)"/>
+      <g transform="translate(52 44)">
+        <rect width="180" height="34" rx="9" fill="#1e1b4b" stroke="rgba(196,181,253,.35)"/>
+        <text x="90" y="22" text-anchor="middle" font-size="11" fill="#ddd6fe">Web / App（Next.js）</text>
+      </g>
+      <g transform="translate(52 90)">
+        <rect width="180" height="34" rx="9" fill="#1e1b4b" stroke="rgba(196,181,253,.35)"/>
+        <text x="90" y="22" text-anchor="middle" font-size="11" fill="#ddd6fe">Transport（FastAPI）</text>
+      </g>
+      <g transform="translate(52 136)">
+        <rect width="180" height="118" rx="12" fill="rgba(167,139,250,.12)" stroke="rgba(196,181,253,.4)"/>
+        <text x="90" y="22" text-anchor="middle" font-size="11" fill="#c4b5fd">UMCPServer 内核</text>
+        <g font-size="10" fill="#e9e5ff">
+          <text x="18" y="46">L1 接入认证</text>
+          <text x="100" y="46">L2 资源抽象</text>
+          <text x="18" y="66">L3 匹配</text>
+          <text x="100" y="66">L4 交易</text>
+          <text x="18" y="86">L5 信任</text>
+          <text x="100" y="86">L6 数据智能</text>
+          <text x="18" y="106">L7 治理与规则</text>
+        </g>
+      </g>
+      <g transform="translate(52 266)">
+        <rect width="180" height="30" rx="8" fill="#1e1b4b" stroke="rgba(196,181,253,.35)"/>
+        <text x="90" y="20" text-anchor="middle" font-size="10.5" fill="#ddd6fe">Repository（内存 / PostgreSQL）</text>
+      </g>
+      <g transform="translate(262 44)">
+        <path d="M0 26h18M44 26h18" stroke="rgba(196,181,253,.4)" stroke-width="2"/>
+        <rect x="20" y="0" width="132" height="52" rx="12" fill="rgba(167,139,250,.14)" stroke="rgba(196,181,253,.4)"/>
+        <text x="86" y="21" text-anchor="middle" font-size="11" fill="#ddd6fe">插件清单</text>
+        <text x="86" y="38" text-anchor="middle" font-size="10" fill="rgba(255,255,255,.55)">plugin.json</text>
+      </g>
+      <g transform="translate(262 116)">
+        <rect width="152" height="48" rx="11" fill="rgba(255,255,255,.05)" stroke="rgba(196,181,253,.25)"/>
+        <text x="16" y="20" font-size="10.5" fill="#c4b5fd">routers</text>
+        <text x="16" y="36" font-size="10" fill="rgba(255,255,255,.55)">订单 / 教练 / 服务目录</text>
+      </g>
+      <g transform="translate(262 176)">
+        <rect width="152" height="48" rx="11" fill="rgba(255,255,255,.05)" stroke="rgba(196,181,253,.25)"/>
+        <text x="16" y="20" font-size="10.5" fill="#c4b5fd">workers</text>
+        <text x="16" y="36" font-size="10" fill="rgba(255,255,255,.55)">超时取消 / 扩圈广播</text>
+      </g>
+      <g transform="translate(262 236)">
+        <rect width="152" height="48" rx="11" fill="rgba(255,255,255,.05)" stroke="rgba(196,181,253,.25)"/>
+        <text x="16" y="20" font-size="10.5" fill="#c4b5fd">domain</text>
+        <text x="16" y="36" font-size="10" fill="rgba(255,255,255,.55)">Task / Resource / 目录 / 策略</text>
+      </g>
+      <path d="M232 153h26M232 188h26M232 218h26" stroke="rgba(196,181,253,.4)" stroke-width="2" stroke-dasharray="4 4"/>
+    </svg>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">快速开始</div>
+      <h2>五条命令跑起来</h2>
+      <p class="sub">本地开发默认使用内存仓储与 Mock 支付，不依赖外部服务；生产使用 PostgreSQL 与微信支付。</p>
+    </div>
+    <pre><code><span class="c"># 1. 启动数据库（可选，本地内存仓储可跳过）</span>
+docker compose -f docker-compose.postgres.yml up -d
+
+<span class="c"># 2. 启动后端（自动加载 .env 与插件目录）</span>
+python run_dev.py
+
+<span class="c"># 3. 后端测试</span>
+python -m pytest tests -q
+
+<span class="c"># 4. 前端开发</span>
+cd web &amp;&amp; npm install &amp;&amp; npm run dev
+
+<span class="c"># 5. 前端构建</span>
+cd web &amp;&amp; npm run build</code></pre>
+    <div class="note">
+      测试环境使用 <code>use_in_memory_repositories()</code> 与 Mock 支付；插件通过 <code>server.load_plugin("escort_driving")</code> 加载，会同时注册路由、Worker、规则默认值与准入表达式。
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">架构</div>
+      <h2>七层内核 + 插件</h2>
+      <p class="sub">内核只关心「任务如何被发布、匹配、成交、结算与治理」，行业差异由插件提供字段、目录、路由与 Worker。</p>
+    </div>
+    <div class="stack">
+      <div class="layer"><b>L1</b><span>接入与认证：手机号注册登录、JWT 签发与校验、角色切换（需求方 / 供给方 / 管理员）</span></div>
+      <div class="layer"><b>L2</b><span>资源抽象：服务者与车辆等资源注册、能力标签（含资质）、可用状态与位置</span></div>
+      <div class="layer"><b>L3</b><span>匹配：即时匹配、竞价、定向选择、能力 / 资质 / 信任分过滤器</span></div>
+      <div class="layer"><b>L4</b><span>交易：计价、佣金、定金、支付单、退款与结算状态机</span></div>
+      <div class="layer"><b>L5</b><span>信任：评价、加权信任分、资质校验、风险权重</span></div>
+      <div class="layer"><b>L6</b><span>数据与智能：冷启动、预测与异常检测接口（当前接入 Noop / 默认策略）</span></div>
+      <div class="layer"><b>L7</b><span>治理与规则：准入表达式、定价上限、仲裁与规则配置中心（支持版本回滚）</span></div>
+    </div>
+    <div style="margin-top:22px" class="arch">
+      <div class="arch-row">
+        <div class="box"><b>CLIENT</b>Next.js App Router<br>TanStack Query · WS</div>
+        <div class="box"><b>TRANSPORT</b>FastAPI Routers<br>统一错误码 · 鉴权依赖</div>
+        <div class="box"><b>CORE</b>UMCPServer<br>七层编排 · 事件总线</div>
+        <div class="box"><b>STORAGE</b>Repository 接口<br>内存 / PostgreSQL</div>
+      </div>
+      <div class="arrow">↓</div>
+      <div class="arch-row">
+        <div class="box"><b>PLUGIN</b>escort_driving<br>plugin.json 清单</div>
+        <div class="box"><b>DOMAIN</b>EscortTask · CoachResource<br>ServiceOffering · CancelPolicy</div>
+        <div class="box"><b>RULES</b>价目 / 佣金 / 超时<br>取消 / 准入表达式</div>
+        <div class="box"><b>EVENTS</b>task.published<br>task.claimed / cancelled</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">对象模型</div>
+      <h2>四个核心对象，跨行业复用</h2>
+    </div>
+    <table>
+      <thead><tr><th>对象</th><th>职责</th><th>本项目中的关键字段</th></tr></thead>
+      <tbody>
+        <tr><td><code>Task</code></td><td>一次需求与履约过程</td><td><code>status</code>、<code>order_type</code>、<code>order_kind</code>、<code>structured_fields</code>（服务、金额、资质、地址等）、<code>spatio_temporal</code></td></tr>
+        <tr><td><code>Resource</code></td><td>可被调度的服务能力</td><td><code>supplier_id</code>、<code>capabilities</code>（certification / skill）、<code>status</code>、<code>current_lat/lng</code></td></tr>
+        <tr><td><code>Deal</code></td><td>一次成交与资金状态</td><td><code>task_id</code>、<code>supplier_id</code>、<code>final_amount</code>、<code>metadata.commission / supplier_amount</code>、状态机</td></tr>
+        <tr><td><code>TrustProfile</code></td><td>服务者与需求方的信用</td><td>三维评分、<code>overall_score</code>、评价记录、罚分记录</td></tr>
+      </tbody>
+    </table>
+    <div class="grid" style="margin-top:18px">
+      <div class="card">
+        <h3>structured_fields 约定</h3>
+        <p><code>order_no</code> · <code>service_type/name/item/quantity</code> · <code>service_amount</code>（下单锁定）· <code>required_credentials</code> · <code>order_kind</code> · <code>claimed_at</code> · <code>origin_address</code></p>
+      </div>
+      <div class="card">
+        <h3>订单类别</h3>
+        <p><code>escort</code>（陪驾）与 <code>service</code>（上门/应急）。有 <code>service_type</code> 自动归为 service；历史订单按同一规则回退，不需要数据迁移。</p>
+      </div>
+      <div class="card">
+        <h3>单一事实源</h3>
+        <p>服务目录在 <code>services.py</code>；超时/取消策略在 <code>cancel_policy.py</code>；计价在 <code>pricing.py</code>。前端不维护价目常量。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">主流程</div>
+      <h2>从下单到结算的状态推进</h2>
+      <p class="sub">抢单是唯一的分配入口；签到/签退同步推进 Task 与 Deal 状态；客户确认后完成结算。</p>
+    </div>
+    <div class="flow">
+      <div class="step"><b>1</b><h4>创建订单</h4><p><code>POST /escort/orders</code>：校验目录、数量与备注，写入 <code>service_amount</code>、<code>required_credentials</code>、<code>order_kind</code>，发布 <code>task.published</code>。</p></div>
+      <div class="step"><b>2</b><h4>抢单准入</h4><p><code>POST /escort/orders/{id}/claim</code>：校验越权、资源可用、品类资质与信任分；成功后 <code>assign_to</code> 并激活 Deal。</p></div>
+      <div class="step"><b>3</b><h4>签到</h4><p><code>POST .../check-in</code>：记录时间与坐标，Task → <code>in_progress</code>，Deal → <code>in_service</code>。</p></div>
+      <div class="step"><b>4</b><h4>签退</h4><p><code>POST .../check-out</code>：计算实际时长，Task → <code>completed</code>，Deal → <code>completed</code>。</p></div>
+      <div class="step"><b>5</b><h4>确认支付</h4><p><code>POST .../confirm</code>：按锁定价结算，写入 <code>settled_amount</code>、佣金与分成，重复调用幂等。</p></div>
+      <div class="step"><b>6</b><h4>评价与信任</h4><p>双方评价写入 L5，更新信任分；后续抢单按阈值校验。</p></div>
+    </div>
+    <div class="grid" style="margin-top:18px">
+      <div class="card">
+        <h3>超时与扩圈</h3>
+        <p>Worker 周期扫描 published 实时单：陪驾 30 秒扩圈 / 300 秒取消；服务单 60 秒扩圈 / 600 秒取消。阈值按 <code>order_kind</code> 读取。</p>
+      </div>
+      <div class="card">
+        <h3>并发安全</h3>
+        <p>抢单按 task_id 串行化，后到请求返回 409；两教练并发抢同一单只有一个成功，已有测试覆盖。</p>
+      </div>
+      <div class="card">
+        <h3>通知</h3>
+        <p><code>task.published</code> 推送给在线供给方，<code>task.claimed</code> 通知其他端撤单；前端通过 WebSocket Hook 订阅。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">计价与规则</div>
+      <h2>金额在订单上，规则在配置里</h2>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>下单锁定金额</h3>
+        <pre><code><span class="c"># plugins/escort_driving/api/orders.py</span>
+<span class="k">if</span> service_type:
+    task.structured_fields[<span class="s">"service_amount"</span>] = service_amount(
+        service_type, service_quantity, rule_config
+    )</code></pre>
+      </div>
+      <div class="card">
+        <h3>按品类校验资质</h3>
+        <pre><code>required = _required_credentials(task)
+missing = [c <span class="k">for</span> c <span class="k">in</span> required <span class="k">if</span> c <span class="k">not in</span> credentials]
+<span class="k">if</span> credential_declared <span class="k">and</span> missing:
+    <span class="k">raise</span> PermissionDeniedError(
+        message=<span class="s">"未通过准入校验：缺少所需资质"</span>
+    )</code></pre>
+      </div>
+      <div class="card">
+        <h3>结算优先锁定价</h3>
+        <pre><code><span class="c"># pricing.py</span>
+locked = task.structured_fields.get(<span class="s">"service_amount"</span>)
+amount = locked <span class="k">if</span> locked <span class="k">is not</span> <span class="k">None</span> <span class="k">else</span> recalc()</code></pre>
+      </div>
+    </div>
+    <table style="margin-top:18px">
+      <thead><tr><th>规则键</th><th>默认</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><code>escort.pricing.service_unit_prices</code></td><td>目录价</td><td>服务单价覆盖（按品类）</td></tr>
+        <tr><td><code>escort.cancel.realtime.*</code></td><td>300 / 30 / 0.0</td><td>陪驾超时、扩圈、接单后取消罚分</td></tr>
+        <tr><td><code>escort.cancel.service.*</code></td><td>600 / 60 / 1.0</td><td>服务单超时、扩圈、接单后取消罚分</td></tr>
+        <tr><td><code>escort.cancel.scheduled.penalty_tiers</code></td><td>24h/12h/4h/0h</td><td>陪驾预约单取消梯度</td></tr>
+        <tr><td><code>escort.commission.rate</code></td><td>0.2</td><td>平台佣金比例</td></tr>
+      </tbody>
+    </table>
+    <div class="warn">
+      规则表达式（<code>access_rule_expression</code>）只支持 <code>trustScore</code> 与 <code>credentials</code>，无法读取 task 字段；按品类的资质校验必须在插件代码中完成，L7 表达式仅用于陪驾单的「教练资质 + 信任分」组合校验。
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">接口一览</div>
+      <h2>主要 HTTP 端点</h2>
+    </div>
+    <table>
+      <thead><tr><th>方法与路径</th><th>用途</th><th>关键行为</th></tr></thead>
+      <tbody>
+        <tr><td><code>POST /api/v1/auth/register|login</code></td><td>注册登录</td><td>手机号 + JWT，返回角色令牌</td></tr>
+        <tr><td><code>GET /api/v1/escort/services</code></td><td>服务目录</td><td>价目、数量规则、所需资质与中文标签</td></tr>
+        <tr><td><code>POST /api/v1/escort/orders</code></td><td>下单</td><td>目录校验、锁价、固化资质与类别</td></tr>
+        <tr><td><code>GET /api/v1/escort/orders/available</code></td><td>可抢订单</td><td>含服务字段、坐标与锁定金额</td></tr>
+        <tr><td><code>POST /api/v1/escort/orders/{id}/claim</code></td><td>抢单</td><td>越权、资质、信任分、资源状态校验</td></tr>
+        <tr><td><code>POST /api/v1/escort/orders/{id}/check-in|check-out</code></td><td>签到签退</td><td>同步 Task / Deal 状态，记录时间</td></tr>
+        <tr><td><code>POST /api/v1/escort/orders/{id}/confirm</code></td><td>确认支付</td><td>按锁定价结算，幂等</td></tr>
+        <tr><td><code>POST /api/v1/escort/orders/{id}/cancel</code></td><td>取消</td><td>按类别与接单状态计算罚分与退款</td></tr>
+        <tr><td><code>GET /api/v1/escort/cancel-rules</code></td><td>取消规则</td><td>顶层兼容字段 + <code>kinds</code> 分类策略</td></tr>
+        <tr><td><code>GET /api/v1/resources</code> · <code>POST /api/v1/resources</code></td><td>资源注册</td><td>能力标签与资质写入 L2</td></tr>
+        <tr><td><code>GET /api/v1/admin/rules</code> · <code>PUT</code></td><td>规则中心</td><td>在线调价/策略，版本留痕与回滚</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">前端</div>
+      <h2>页面与数据层</h2>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>路由结构</h3>
+        <p><code>(protected)</code> 分组下按角色划分：用户下单与订单、司机大厅与收入、管理端规则与用户管理；共享布局负责鉴权与导航。</p>
+      </div>
+      <div class="card">
+        <h3>数据获取</h3>
+        <p>TanStack Query 管理服务端状态，<code>use-service-catalog</code> / <code>use-cancel-rules</code> 拉取配置；WebSocket Hook 订阅订单事件。</p>
+      </div>
+      <div class="card">
+        <h3>实时状态</h3>
+        <p><code>order-realtime-store</code> 维护已抢订单集合，配合轮询补齐漏推；大厅支持列表与地图两种视图。</p>
+      </div>
+      <div class="card">
+        <h3>价格与规则展示</h3>
+        <p>金额一律取订单返回值或目录接口；取消倒计时与罚分文案按 <code>order_kind</code> 取策略，前端不硬编码 300/600 秒。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">测试</div>
+      <h2>测试分层与已知基线</h2>
+    </div>
+    <div class="kpi">
+      <div><b>1094</b><span>后端全量测试通过</span></div>
+      <div><b>6</b><span>服务单全链路用例</span></div>
+      <div><b>18</b><span>抢单准入用例</span></div>
+      <div><b>26</b><span>前端既有基线失败</span></div>
+    </div>
+    <div class="grid" style="margin-top:18px">
+      <div class="card">
+        <h3>覆盖重点</h3>
+        <p>锁价与改价回归、品类资质准入、并发抢单、超时与扩圈、签到签退状态同步、取消罚分、结算分账与幂等。</p>
+      </div>
+      <div class="card">
+        <h3>运行方式</h3>
+        <p>后端：<code>python -m pytest tests -q</code>；前端：<code>cd web &amp;&amp; npm test</code>；构建：<code>npm run build</code>。</p>
+      </div>
+      <div class="card">
+        <h3>基线说明</h3>
+        <p>前端 26 项失败为既有问题：<code>payment-page</code> 25 项（未 mock <code>useCreatePayment</code>）与 <code>map-view.perf</code> 1 项。新增改动不得增加失败数。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">发布</div>
+      <h2>清单驱动部署与回滚</h2>
+      <p class="sub">运行时改动必须登记到同步清单，部署按提交号拉取清单内文件；测试与文档目录不参与发布。</p>
+    </div>
+    <pre><code><span class="c"># 校验未提交改动是否都已登记</span>
+python scripts/check_sync_manifest.py --uncommitted
+
+<span class="c"># 部署指定提交</span>
+cd /opt/umcp &amp;&amp; ./sync.sh 8eaf585
+
+<span class="c"># 回滚到上一运行时版本</span>
+cd /opt/umcp &amp;&amp; ./sync.sh 45c831c</code></pre>
+    <div class="grid" style="margin-top:18px">
+      <div class="card">
+        <h3>清单边界</h3>
+        <p><code>deploy/sync-manifest.txt</code> 仅收录运行时代码与前端构建输入；<code>tests/</code>、<code>docs/</code> 不在清单内。</p>
+      </div>
+      <div class="card">
+        <h3>环境变量</h3>
+        <p>JWT 密钥、数据库连接、微信支付商户配置、高德地图 Key 通过 <code>.env</code> 注入；生产与开发使用不同支付实现。</p>
+      </div>
+      <div class="card">
+        <h3>容器与定时任务</h3>
+        <p>Docker Compose 提供开发、生产与灰度编排；systemd 定时任务负责备份与健康巡检，部署后可观察日志与健康端点。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">扩展指南</div>
+      <h2>加一个品类，或加一个行业</h2>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>新增服务品类（不改内核）</h3>
+        <ol class="steps">
+          <li>在 <code>services.py</code> 的目录中增加 <code>ServiceOffering</code>（单位、价格、数量模式、资质）。</li>
+          <li>在 <code>CREDENTIAL_LABELS</code> 补充资质中文名。</li>
+          <li>前端下单页按目录渲染计费项与数量选择。</li>
+          <li>为大堂与订单页补充展示字段（若目录结构未覆盖）。</li>
+          <li>补一条下单到结算的测试用例。</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>新增行业插件</h3>
+        <ol class="steps">
+          <li>新建 <code>plugins/&lt;industry&gt;/</code>，提供 <code>get_manifest()</code>。</li>
+          <li>定义 Task / Resource 子类与领域标签。</li>
+          <li>实现路由：发布、查询、抢单/派单、履约。</li>
+          <li>注册规则默认值与准入表达式。</li>
+          <li>按需实现 Worker（超时、扩圈、结算）。</li>
+          <li>通过 <code>server.load_plugin()</code> 加载并补测试。</li>
+        </ol>
+      </div>
+    </div>
+    <div class="note">
+      判断标准：如果只是「目录、价格、资质、页面」的差异，优先做成品类；如果任务生命周期、匹配方式或结算模型不同，才做成新插件。
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">技术债与后续</div>
+      <h2>已知边界</h2>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>订单信息仍是扁平结构</h3>
+        <p><code>OrderInfo</code> 直接展开服务字段，后续可收敛为嵌套的服务值对象，减少字段扩散。</p>
+      </div>
+      <div class="card">
+        <h3>服务单不支持预约</h3>
+        <p>当前服务单仅实时；若开放预约，需要补充服务预约的匹配与取消梯度。</p>
+      </div>
+      <div class="card">
+        <h3>计价组件有限</h3>
+        <p>仅支持「目录单价 × 数量」，材料费、夜间加价、距离费需要新增价目组件。</p>
+      </div>
+      <div class="card">
+        <h3>前端基线测试</h3>
+        <p>26 项既有失败需单独修复，避免掩盖真实回归；建议在 CI 中固定基线数量。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>城市服务 · 开发者版介绍 · 2026-11</div>
+    <div>接口、规则键与命令以仓库当前实现为准。</div>
+  </div>
+</footer>
+
+</body>
+</html>

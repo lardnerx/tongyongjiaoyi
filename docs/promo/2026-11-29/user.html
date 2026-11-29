@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>用户版 · 一个入口解决用车与居家急事</title>
+<style>
+  :root{
+    --accent:#1d4ed8; --accent-2:#60a5fa; --accent-soft:#eff6ff;
+    --ink:#0f172a; --muted:#5b6678; --bg:#f6f8fc; --card:#ffffff;
+    --line:#e2e8f2; --warn:#b45309;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;color:var(--ink);background:var(--bg);line-height:1.75}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  a{color:inherit}
+  .ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
+  nav.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav.top .wrap{display:flex;align-items:center;justify-content:space-between;height:58px;gap:12px}
+  .brand{font-weight:800;white-space:nowrap}
+  .brand span{color:var(--accent)}
+  .navlinks{display:flex;gap:4px;flex-wrap:wrap}
+  .navlinks a{font-size:13px;color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:999px}
+  .navlinks a:hover{background:var(--accent-soft);color:var(--accent)}
+  .navlinks a.on{background:var(--accent);color:#fff}
+  .hero{position:relative;overflow:hidden;background:linear-gradient(135deg,#0b1f4d 0%,#1d4ed8 58%,#3b82f6 100%);color:#fff;padding:64px 0 56px}
+  .hero:after{content:"";position:absolute;width:540px;height:540px;right:-180px;top:-240px;border-radius:50%;background:radial-gradient(circle,rgba(147,197,253,.3),transparent 65%)}
+  .hero .wrap{display:grid;grid-template-columns:1.08fr .92fr;gap:36px;align-items:center;position:relative;z-index:1}
+  .eyebrow{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,.72);font-weight:700;margin-bottom:14px}
+  .hero h1{font-size:44px;line-height:1.24;margin:0 0 16px;letter-spacing:-.6px}
+  .hero .lead{font-size:16.5px;color:rgba(255,255,255,.9);margin:0 0 22px;max-width:540px}
+  .pill{display:inline-block;font-size:12.5px;padding:6px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);margin:0 8px 8px 0}
+  .hero-stats{display:flex;gap:30px;margin-top:26px;flex-wrap:wrap}
+  .hero-stats b{display:block;font-size:26px;line-height:1.2}
+  .hero-stats span{font-size:12px;color:rgba(255,255,255,.68)}
+  .hero svg{width:100%;height:auto;display:block}
+  section{padding:58px 0}
+  section.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .sec-head{margin-bottom:28px}
+  .kicker{color:var(--accent);font-size:12.5px;font-weight:800;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+  h2{font-size:30px;line-height:1.35;margin:0 0 10px;letter-spacing:-.4px}
+  .sub{color:var(--muted);max-width:780px;margin:0;font-size:15px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+  .card h3{margin:10px 0 8px;font-size:17px}
+  .card p{margin:0;color:var(--muted);font-size:14px}
+  .tag{display:inline-block;font-size:11.5px;padding:3px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:700}
+  .price{font-size:24px;font-weight:800;color:var(--accent);margin:8px 0 2px}
+  .price small{font-size:12px;font-weight:600;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}
+  th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line)}
+  th{background:#f3f7fe;color:#41505f;font-weight:700;font-size:13px}
+  tr:last-child td{border-bottom:none}
+  td.num{font-variant-numeric:tabular-nums}
+  .flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+  .step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+  .step b{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;margin-bottom:8px}
+  .step h4{margin:0 0 4px;font-size:14.5px}
+  .step p{margin:0;font-size:12.5px;color:var(--muted)}
+  .phone{background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 12px 30px rgba(30,64,175,.08)}
+  .status-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:14px}
+  .status-row:last-child{border-bottom:none}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
+  .dot.done{background:#16a34a}
+  .dot.wait{background:#cbd5e1}
+  .note{border-left:4px solid var(--warn);background:#fffbeb;padding:14px 18px;border-radius:0 12px 12px 0;color:#8a4b0f;font-size:14px;margin-top:18px}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+  .kpi div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+  .kpi b{display:block;font-size:26px;color:var(--accent);line-height:1.3}
+  .kpi span{font-size:12.5px;color:var(--muted)}
+  .faq{display:grid;gap:12px}
+  .faq details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+  .faq summary{cursor:pointer;font-weight:700;font-size:14.5px}
+  .faq p{margin:8px 0 0;color:var(--muted);font-size:14px}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
+  footer{padding:40px 0;border-top:1px solid var(--line);background:#fff;color:var(--muted);font-size:13px}
+  footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  @media(max-width:860px){
+    .hero .wrap,.split{grid-template-columns:1fr}
+    .hero h1{font-size:32px}
+    section{padding:40px 0}
+    h2{font-size:24px}
+  }
+  @media print{
+    nav.top{display:none}
+    body{background:#fff}
+    .hero{padding:32px 0}
+    section{padding:26px 0;break-inside:avoid}
+    .card,.step,.phone{box-shadow:none}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M3 15l2-5h14l2 5v4h-2.5"/><path d="M8.5 19H5v-4"/><circle cx="7.5" cy="18" r="1.6"/><circle cx="16.5" cy="18" r="1.6"/><path d="M18.5 19H21v-4"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0-5.2 5.2L4 17l3 3 5.3-5.3a4 4 0 0 0 5.2-5.2l-2.4 2.4-2.5-2.5z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/><path d="M9 20v-6h6v6"/></symbol>
+  <symbol id="i-paw" viewBox="0 0 24 24"><circle cx="7" cy="9" r="1.8"/><circle cx="12" cy="7" r="1.8"/><circle cx="17" cy="9" r="1.8"/><path d="M12 12c-3 0-5 2-5 4 0 2 2 3 5 3s5-1 5-3c0-2-2-4-5-4z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2"/><path d="M15.5 15.2c2.8.2 5 2.1 5 4.8"/></symbol>
+</svg>
+
+<nav class="top">
+  <div class="wrap">
+    <div class="brand">城市服务 · <span>用户版</span></div>
+    <div class="navlinks">
+      <a href="driver.html">司机版</a>
+      <a class="on" href="user.html">用户版</a>
+      <a href="investor.html">投资者版</a>
+      <a href="developer.html">开发者版</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">一个入口 · 五类即时服务</div>
+      <h1>车有急事<br>家里有事<br>现在就来</h1>
+      <p class="lead">陪驾、补胎搭电充电、上门维修、宠物照护、家政保洁，按你所在的位置就近派单。下单即锁价，服务完成后再确认支付。</p>
+      <div>
+        <span class="pill">下单锁价</span>
+        <span class="pill">实时 / 预约</span>
+        <span class="pill">服务后确认支付</span>
+        <span class="pill">资质与评价可查</span>
+      </div>
+      <div class="hero-stats">
+        <div><b>5 类</b><span>服务品类</span></div>
+        <div><b>30%</b><span>预约陪驾定金</span></div>
+        <div><b>3 维</b><span>服务评价</span></div>
+      </div>
+    </div>
+    <svg viewBox="0 0 420 340" role="img" aria-label="用户下单示意：服务选择、地图定位与订单进度">
+      <defs>
+        <linearGradient id="ug" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ffffff" stop-opacity=".16"/>
+          <stop offset="1" stop-color="#ffffff" stop-opacity=".04"/>
+        </linearGradient>
+      </defs>
+      <rect x="24" y="24" width="372" height="292" rx="26" fill="url(#ug)" stroke="rgba(255,255,255,.22)"/>
+      <g transform="translate(56 58)">
+        <rect width="210" height="224" rx="18" fill="#fff" opacity=".97"/>
+        <rect x="14" y="14" width="182" height="30" rx="8" fill="#eff6ff"/>
+        <text x="24" y="34" font-size="12" fill="#1d4ed8" font-weight="700">选择服务</text>
+        <g transform="translate(14 56)">
+          <rect width="86" height="52" rx="10" fill="#f1f5f9"/>
+          <path d="M18 32l3-8h20l3 8v6h-4M28 38h6" stroke="#1d4ed8" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <text x="45" y="46" text-anchor="middle" font-size="10" fill="#334155">陪驾</text>
+        </g>
+        <g transform="translate(110 56)">
+          <rect width="86" height="52" rx="10" fill="#f1f5f9"/>
+          <path d="M18 30l-5 10h8l-1 7 8-11h-5l2-6z" stroke="#1d4ed8" stroke-width="2" fill="none" stroke-linejoin="round"/>
+          <text x="45" y="46" text-anchor="middle" font-size="10" fill="#334155">应急</text>
+        </g>
+        <g transform="translate(14 116)">
+          <rect width="86" height="52" rx="10" fill="#f1f5f9"/>
+          <path d="M18 30l-5 10h8l-1 7 8-11h-5l2-6z" stroke="#1d4ed8" stroke-width="2" fill="none" stroke-linejoin="round" opacity=".25"/>
+          <path d="M16 28h16M16 34h10" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round"/>
+          <text x="45" y="46" text-anchor="middle" font-size="10" fill="#334155">维修</text>
+        </g>
+        <g transform="translate(110 116)">
+          <rect width="86" height="52" rx="10" fill="#f1f5f9"/>
+          <circle cx="26" cy="28" r="3" stroke="#1d4ed8" stroke-width="2" fill="none"/>
+          <circle cx="34" cy="24" r="3" stroke="#1d4ed8" stroke-width="2" fill="none"/>
+          <circle cx="42" cy="28" r="3" stroke="#1d4ed8" stroke-width="2" fill="none"/>
+          <path d="M34 32c-5 0-8 3-8 6 0 3 3 5 8 5s8-2 8-5c0-3-3-6-8-6z" stroke="#1d4ed8" stroke-width="2" fill="none"/>
+          <text x="45" y="46" text-anchor="middle" font-size="10" fill="#334155">宠物</text>
+        </g>
+        <g transform="translate(14 176)">
+          <rect width="182" height="34" rx="10" fill="#1d4ed8"/>
+          <text x="91" y="22" text-anchor="middle" font-size="12" fill="#fff">立即下单 · 价格锁定</text>
+        </g>
+      </g>
+      <g transform="translate(272 74)">
+        <rect width="112" height="150" rx="16" fill="#0b1f4d" opacity=".88"/>
+        <path d="M18 110c22-14 26-42 46-52s26-22 34-30" stroke="rgba(255,255,255,.25)" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <circle cx="30" cy="104" r="8" fill="#60a5fa" stroke="#fff" stroke-width="2"/>
+        <circle cx="88" cy="37" r="8" fill="#fbbf24" stroke="#fff" stroke-width="2"/>
+        <text x="56" y="132" text-anchor="middle" font-size="10" fill="rgba(255,255,255,.8)">司机距你 2.4 km</text>
+      </g>
+      <g transform="translate(266 238)">
+        <rect width="124" height="52" rx="12" fill="#fff" opacity=".96"/>
+        <circle cx="20" cy="26" r="7" fill="#16a34a"/>
+        <path d="M16 26l3 3 5-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <text x="34" y="23" font-size="10.5" fill="#0f172a" font-weight="700">司机已接单</text>
+        <text x="34" y="39" font-size="10" fill="#64748b">价格已锁定 ¥50</text>
+      </g>
+    </svg>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">服务与价格</div>
+      <h2>价格写在前面</h2>
+      <p class="sub">所有服务按公开价目计费，下单页显示预计金额；下单成功后金额锁定，服务完成后按锁定价确认支付。</p>
+    </div>
+    <table>
+      <thead>
+        <tr><th>服务</th><th>适用场景</th><th>计费方式</th><th>参考价</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>陪驾</td><td>需要有人陪同驾驶、代驾式陪练</td><td>按小时，按车型档位</td><td class="num">100 / 200 / 400 / 500 元/小时</td></tr>
+        <tr><td>应急 · 补胎</td><td>道路现场补胎、换胎</td><td>按次</td><td class="num">50 元/次</td></tr>
+        <tr><td>应急 · 搭电</td><td>电瓶亏电无法启动</td><td>按次</td><td class="num">50 元/次</td></tr>
+        <tr><td>应急 · 充电</td><td>新能源车移动应急充电</td><td>按 10 分钟步进</td><td class="num">30 元/10 分钟</td></tr>
+        <tr><td>及时维修</td><td>水管、电路、门锁等家庭急修</td><td>按次</td><td class="num">80 元/次</td></tr>
+        <tr><td>即时宠物</td><td>上门遛狗、喂养、洗护</td><td>按次</td><td class="num">60 元/次</td></tr>
+        <tr><td>即时家政</td><td>日常保洁、深度清洁、家电清洗</td><td>按小时（1–8 小时）</td><td class="num">50 元/小时</td></tr>
+      </tbody>
+    </table>
+    <div class="note">
+      陪驾预约单需支付 30% 定金；应急与上门服务为实时单，服务完成并由你确认后再支付。定金与已支付费用在取消时按规则原路退回。
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">下单流程</div>
+      <h2>四步叫到人</h2>
+      <p class="sub">不需要在多个 App 之间切换：选服务、定位置、写备注，剩下的交给抢单大厅。</p>
+    </div>
+    <div class="flow">
+      <div class="step"><b>1</b><h4>选服务</h4><p>陪驾选实时或预约；应急、维修、宠物、家政直接选服务内容与数量。</p></div>
+      <div class="step"><b>2</b><h4>定位置</h4><p>自动定位当前位置，也可在地图上拖动选点；地址会反查为具体地点名称。</p></div>
+      <div class="step"><b>3</b><h4>补充说明</h4><p>填写备注，例如门牌、停车位置、宠物注意事项、维修问题描述。</p></div>
+      <div class="step"><b>4</b><h4>等待接单</h4><p>订单进入抢单大厅，附近司机收到推送；接单后你可以看到司机信息与距离。</p></div>
+    </div>
+    <div class="split" style="margin-top:28px">
+      <div class="phone">
+        <div style="font-weight:800;margin-bottom:10px">订单进度</div>
+        <div class="status-row"><span class="dot done"></span><span>订单已发布，正在通知附近司机</span></div>
+        <div class="status-row"><span class="dot done"></span><span>司机已接单 · 价格锁定</span></div>
+        <div class="status-row"><span class="dot"></span><span>司机已到达并签到，开始服务</span></div>
+        <div class="status-row"><span class="dot wait"></span><span>服务完成，等待你确认支付</span></div>
+        <div class="status-row"><span class="dot wait"></span><span>支付完成，可评价与加好友</span></div>
+      </div>
+      <div>
+        <h3 style="margin:0 0 8px;font-size:18px">等待也有人管</h3>
+        <p style="color:var(--muted);margin:0 0 14px;font-size:14px">订单页显示剩余等待时间：陪驾实时单 5 分钟、服务单 10 分钟。若长时间无人接单，可以取消后重新下单，未接单前取消不产生费用。</p>
+        <h3 style="margin:0 0 8px;font-size:18px">进度与司机端同步</h3>
+        <p style="color:var(--muted);margin:0;font-size:14px">司机签到后订单页开始计时，服务结束、客户确认、支付结果都会实时更新，无需反复刷新。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">实时与预约</div>
+      <h2>现在要走，或提前约好</h2>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <span class="tag">实时单</span>
+        <svg class="ico" style="color:var(--accent)"><use href="#i-clock"/></svg>
+        <h3>现在就需要</h3>
+        <p>下单即进入抢单大厅，附近司机实时收到推送。适用于临时出行、路边故障、临时家政与宠物照护。</p>
+      </div>
+      <div class="card">
+        <span class="tag">预约单</span>
+        <svg class="ico" style="color:var(--accent)"><use href="#i-car"/></svg>
+        <h3>陪驾可提前约</h3>
+        <p>选择预约时间后，系统返回匹配的教练候选，选定教练并支付 30% 定金即可锁定。取消按距预约时间的梯度规则处理。</p>
+      </div>
+      <div class="card">
+        <span class="tag">价格保障</span>
+        <svg class="ico" style="color:var(--accent)"><use href="#i-card"/></svg>
+        <h3>下单即锁价</h3>
+        <p>订单金额在下单时确定并随订单保存。平台后续调价不影响你已经下的订单。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">取消与退款</div>
+      <h2>规则透明，退款原路</h2>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>司机接单前</h3>
+        <p>免费取消，不扣信用分，不产生费用；已支付金额原路退回。</p>
+      </div>
+      <div class="card">
+        <h3>服务单接单后</h3>
+        <p>司机已出发，取消会扣除 1 分信用分，已支付费用仍按规则退款。</p>
+      </div>
+      <div class="card">
+        <h3>陪驾预约单</h3>
+        <p>按距预约时间扣分：24 小时前 0.2 分、12 小时前 0.5 分、4 小时前 1 分、4 小时内 2 分。越晚取消，扣分越多。</p>
+      </div>
+      <div class="card">
+        <h3>服务开始后</h3>
+        <p>司机签到进入服务中后不可取消，避免服务被单方面终止；如有争议可联系平台处理。</p>
+      </div>
+    </div>
+    <div class="note">
+      信用分用于约束随意取消，不影响你的支付金额；被扣除的是平台信任分，不是余额。
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">安全与信任</div>
+      <h2>接单的人，有据可查</h2>
+      <p class="sub">平台按服务品类校验资质，服务完成后双方互评，评价沉淀为信任分，影响后续接单准入。</p>
+    </div>
+    <div class="kpi">
+      <div><b>资质</b><span>教练证 / 道路救援 / 维修 / 宠物 / 家政，按品类校验</span></div>
+      <div><b>4.0</b><span>已评级司机的信任分门槛</span></div>
+      <div><b>3 维</b><span>教学能力、耐心、安全记录</span></div>
+      <div><b>互评</b><span>服务完成后双方评价，沉淀信用</span></div>
+    </div>
+    <div class="grid" style="margin-top:18px">
+      <div class="card">
+        <svg class="ico" style="color:var(--accent)"><use href="#i-shield"/></svg>
+        <h3>按品类准入</h3>
+        <p>接应急单需要道路救援资质，维修、宠物、家政各需对应资质；陪驾单需要教练资质。资质不足的司机不会出现在可抢范围。</p>
+      </div>
+      <div class="card">
+        <svg class="ico" style="color:var(--accent)"><use href="#i-star"/></svg>
+        <h3>评价与信任分</h3>
+        <p>评价从教学能力、耐心、安全记录三个维度打分，综合为信任分；低分司机将无法通过抢单准入。</p>
+      </div>
+      <div class="card">
+        <svg class="ico" style="color:var(--accent)"><use href="#i-users"/></svg>
+        <h3>服务后可加好友</h3>
+        <p>订单完成后可向司机发送好友请求，下次直接联系熟悉的人；个人中心可查看我的好友与我的订单。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">我的订单</div>
+      <h2>每一单都能找到</h2>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>订单号规则</h3>
+        <p>订单号由「年月日时分 + 5 位序号」组成，例如 20261129183000042。客服沟通、退款查询时报订单号即可。</p>
+      </div>
+      <div class="card">
+        <h3>状态与操作</h3>
+        <p>待接单、已接单、服务中、已完成、已取消五种状态；已完成且未支付的订单在详情页提供「确认完成并支付」按钮。</p>
+      </div>
+      <div class="card">
+        <h3>支付与退款</h3>
+        <p>支持微信支付；预约定金与服务尾款分别展示。取消或退款时，已支付金额原路退回。</p>
+      </div>
+      <div class="card">
+        <h3>地址展示</h3>
+        <p>所有与位置相关的信息展示具体地点名称，而不是坐标或用户 ID，方便核对上车点与服务地址。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">常见问题</div>
+      <h2>下单前想知道的</h2>
+    </div>
+    <div class="faq">
+      <details open>
+        <summary>下单后价格还会变吗？</summary>
+        <p>不会。订单金额在下单时锁定，平台调价只影响之后的新订单。服务完成后按锁定价支付。</p>
+      </details>
+      <details>
+        <summary>无人接单怎么办？</summary>
+        <p>订单页会显示剩余等待时间；未超时前系统会扩大推送范围。若超时自动取消，可重新下单，不产生费用。</p>
+      </details>
+      <details>
+        <summary>预约陪驾为什么要付定金？</summary>
+        <p>定金为订单金额的 30%，用于锁定教练与时间。取消时按距预约时间的梯度规则扣信用分，已付定金原路退回。</p>
+      </details>
+      <details>
+        <summary>服务不满意怎么办？</summary>
+        <p>服务完成后可在订单页评价，评价会计入司机信任分；如涉及费用或履约争议，可凭订单号联系平台处理。</p>
+      </details>
+      <details>
+        <summary>可以指定熟悉的司机吗？</summary>
+        <p>订单完成后可以加司机为好友；再次下单时可通过好友联系，但实际接单仍以司机在线与资质符合为准。</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>城市服务 · 用户版介绍</div>
+    <div>价格、规则与功能以应用内实际展示为准 · 2026-11</div>
+  </div>
+</footer>
+
+</body>
+</html>

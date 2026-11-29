@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>投资者版 · 城市即时服务履约平台</title>
+<style>
+  :root{
+    --accent:#b45309; --accent-2:#f59e0b; --accent-soft:#fffbeb;
+    --ink:#0f172a; --muted:#5b6678; --bg:#f7f7f5; --card:#ffffff;
+    --line:#e7e5df; --gold:#d97706;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;color:var(--ink);background:var(--bg);line-height:1.75}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  a{color:inherit}
+  .ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
+  nav.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav.top .wrap{display:flex;align-items:center;justify-content:space-between;height:58px;gap:12px}
+  .brand{font-weight:800;white-space:nowrap}
+  .brand span{color:var(--accent)}
+  .navlinks{display:flex;gap:4px;flex-wrap:wrap}
+  .navlinks a{font-size:13px;color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:999px}
+  .navlinks a:hover{background:var(--accent-soft);color:var(--accent)}
+  .navlinks a.on{background:#0f172a;color:#fbbf24}
+  .hero{position:relative;overflow:hidden;background:linear-gradient(135deg,#0b1120 0%,#111c34 55%,#1e293b 100%);color:#fff;padding:72px 0 64px}
+  .hero:after{content:"";position:absolute;width:560px;height:560px;right:-180px;top:-240px;border-radius:50%;background:radial-gradient(circle,rgba(245,158,11,.22),transparent 65%)}
+  .hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;position:relative;z-index:1}
+  .eyebrow{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#fbbf24;font-weight:800;margin-bottom:14px}
+  .hero h1{font-size:46px;line-height:1.2;margin:0 0 16px;letter-spacing:-.8px}
+  .hero h1 em{font-style:normal;color:#fbbf24}
+  .hero .lead{font-size:16.5px;color:rgba(255,255,255,.82);margin:0 0 22px;max-width:560px}
+  .pill{display:inline-block;font-size:12.5px;padding:6px 13px;border-radius:999px;border:1px solid rgba(251,191,36,.35);background:rgba(251,191,36,.1);color:#fde68a;margin:0 8px 8px 0}
+  .hero-stats{display:flex;gap:30px;margin-top:26px;flex-wrap:wrap}
+  .hero-stats b{display:block;font-size:26px;line-height:1.2;color:#fbbf24}
+  .hero-stats span{font-size:12px;color:rgba(255,255,255,.6)}
+  .hero svg{width:100%;height:auto;display:block}
+  section{padding:58px 0}
+  section.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .sec-head{margin-bottom:28px}
+  .kicker{color:var(--accent);font-size:12.5px;font-weight:800;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+  h2{font-size:30px;line-height:1.35;margin:0 0 10px;letter-spacing:-.4px}
+  .sub{color:var(--muted);max-width:800px;margin:0;font-size:15px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+  .card h3{margin:10px 0 8px;font-size:17px}
+  .card p{margin:0;color:var(--muted);font-size:14px}
+  .tag{display:inline-block;font-size:11.5px;padding:3px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:700}
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}
+  th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line)}
+  th{background:#faf8f3;color:#4a4335;font-weight:700;font-size:13px}
+  tr:last-child td{border-bottom:none}
+  td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+  .kpi div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+  .kpi b{display:block;font-size:25px;color:var(--accent);line-height:1.3}
+  .kpi span{font-size:12.5px;color:var(--muted)}
+  .timeline{position:relative;padding-left:30px}
+  .timeline:before{content:"";position:absolute;left:10px;top:8px;bottom:8px;width:2px;background:var(--line)}
+  .timeline .item{position:relative;margin-bottom:24px}
+  .timeline .item:last-child{margin-bottom:0}
+  .timeline .item:before{content:"";position:absolute;left:-26px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--bg)}
+  .timeline h4{margin:0 0 4px;font-size:15.5px}
+  .timeline p{margin:0;color:var(--muted);font-size:14px}
+  .formula{background:#fff;border:1px dashed #d6c9ae;border-radius:14px;padding:18px 20px;font-size:14px;color:#4a4335}
+  .formula code{background:#faf8f3;padding:2px 6px;border-radius:6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+  .note{border-left:4px solid var(--gold);background:#fffbeb;padding:14px 18px;border-radius:0 12px 12px 0;color:#7c4a03;font-size:14px;margin-top:18px}
+  .dark-box{background:#0f172a;color:#e2e8f0;border-radius:18px;padding:28px}
+  .dark-box h3{margin:0 0 10px;color:#fbbf24;font-size:19px}
+  .dark-box p{margin:0;color:rgba(226,232,240,.78);font-size:14.5px}
+  footer{padding:40px 0;border-top:1px solid var(--line);background:#fff;color:var(--muted);font-size:13px}
+  footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  @media(max-width:860px){
+    .hero .wrap{grid-template-columns:1fr}
+    .hero h1{font-size:34px}
+    section{padding:40px 0}
+    h2{font-size:24px}
+  }
+  @media print{
+    nav.top{display:none}
+    body{background:#fff}
+    .hero{padding:32px 0}
+    section{padding:26px 0;break-inside:avoid}
+    .card,.kpi div{box-shadow:none}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+  <symbol id="i-rule" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/><path d="M18 13v-3"/></symbol>
+  <symbol id="i-data" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+  <symbol id="i-city" viewBox="0 0 24 24"><path d="M3 21V9l6-4v16M9 21V11h6v10M15 21V7l6 4v10"/><path d="M3 21h18"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-growth" viewBox="0 0 24 24"><path d="M3 20h18M5 16l5-5 4 3 6-8"/><path d="M15 6h5v5"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2"/><path d="M15.5 15.2c2.8.2 5 2.1 5 4.8"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M3 15l2-5h14l2 5v4h-2.5"/><path d="M8.5 19H5v-4"/><circle cx="7.5" cy="18" r="1.6"/><circle cx="16.5" cy="18" r="1.6"/><path d="M18.5 19H21v-4"/></symbol>
+</svg>
+
+<nav class="top">
+  <div class="wrap">
+    <div class="brand">城市服务 · <span>投资者版</span></div>
+    <div class="navlinks">
+      <a href="driver.html">司机版</a>
+      <a href="user.html">用户版</a>
+      <a class="on" href="investor.html">投资者版</a>
+      <a href="developer.html">开发者版</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">Investment Brief · 城市即时服务</div>
+      <h1>一套履约引擎<br>承载<em>多种即时服务</em></h1>
+      <p class="lead">以陪驾为切入点，复用同一套任务、资源、交易、信任与治理能力，扩展到道路救援、上门维修、宠物照护与家政。不是再做一个单品类 App，而是做城市服务的基础履约层。</p>
+      <div>
+        <span class="pill">插件化多行业内核</span>
+        <span class="pill">规则驱动定价与准入</span>
+        <span class="pill">20% 平台服务费</span>
+        <span class="pill">全链路已跑通</span>
+      </div>
+      <div class="hero-stats">
+        <div><b>5 类</b><span>已上线服务</span></div>
+        <div><b>20%</b><span>默认平台服务费</span></div>
+        <div><b>30%</b><span>预约陪驾定金比例</span></div>
+        <div><b>1094</b><span>后端自动化测试</span></div>
+      </div>
+    </div>
+    <svg viewBox="0 0 440 340" role="img" aria-label="业务增长与多品类履约示意">
+      <defs>
+        <linearGradient id="ig" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f59e0b" stop-opacity=".38"/>
+          <stop offset="1" stop-color="#f59e0b" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <rect x="20" y="20" width="400" height="300" rx="22" fill="rgba(255,255,255,.04)" stroke="rgba(251,191,36,.22)"/>
+      <g opacity=".5">
+        <rect x="52" y="212" width="26" height="68" rx="5" fill="#334155"/>
+        <rect x="88" y="186" width="26" height="94" rx="5" fill="#3b4a61"/>
+        <rect x="124" y="200" width="26" height="80" rx="5" fill="#334155"/>
+        <rect x="160" y="164" width="26" height="116" rx="5" fill="#3b4a61"/>
+        <rect x="196" y="176" width="26" height="104" rx="5" fill="#334155"/>
+        <rect x="232" y="146" width="26" height="134" rx="5" fill="#3b4a61"/>
+        <rect x="268" y="158" width="26" height="122" rx="5" fill="#334155"/>
+        <rect x="304" y="128" width="26" height="152" rx="5" fill="#3b4a61"/>
+        <rect x="340" y="140" width="26" height="140" rx="5" fill="#334155"/>
+      </g>
+      <path d="M52 250 C108 238 132 210 176 196 S260 158 300 132 S368 96 396 82 L396 280 L52 280 Z" fill="url(#ig)"/>
+      <path d="M52 250 C108 238 132 210 176 196 S260 158 300 132 S368 96 396 82" stroke="#fbbf24" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="176" cy="196" r="5" fill="#fbbf24" stroke="#0b1120" stroke-width="2"/>
+      <circle cx="300" cy="132" r="5" fill="#fbbf24" stroke="#0b1120" stroke-width="2"/>
+      <circle cx="396" cy="82" r="5" fill="#fbbf24" stroke="#0b1120" stroke-width="2"/>
+      <g transform="translate(56 48)">
+        <rect width="150" height="52" rx="12" fill="#0b1120" opacity=".82" stroke="rgba(251,191,36,.28)"/>
+        <text x="14" y="21" font-size="10.5" fill="rgba(255,255,255,.6)">单城验证</text>
+        <text x="14" y="38" font-size="13" fill="#fbbf24" font-weight="700">陪驾 + 应急</text>
+      </g>
+      <g transform="translate(238 52)">
+        <rect width="164" height="52" rx="12" fill="#0b1120" opacity=".82" stroke="rgba(251,191,36,.28)"/>
+        <text x="14" y="21" font-size="10.5" fill="rgba(255,255,255,.6)">品类扩张</text>
+        <text x="14" y="38" font-size="13" fill="#fbbf24" font-weight="700">维修 · 宠物 · 家政</text>
+      </g>
+      <g transform="translate(150 292)">
+        <text x="0" y="0" font-size="11" fill="rgba(255,255,255,.5)">同一履约引擎 · 边际成本递减</text>
+      </g>
+    </svg>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">机会</div>
+      <h2>需求是「现在就来」，供给却是碎的</h2>
+      <p class="sub">陪驾、道路救援、上门维修、宠物照护、家政分属不同平台与不同履约方式。用户需要在多个入口之间切换，服务者则面对不稳定的订单来源与不透明的结算。</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <svg class="ico" style="color:var(--accent)"><use href="#i-clock"/></svg>
+        <h3>即时性未被满足</h3>
+        <p>路边故障、临时出行、家中急修都有明确的时间压力，传统预约制与电话找人的方式响应慢、价格不透明。</p>
+      </div>
+      <div class="card">
+        <svg class="ico" style="color:var(--accent)"><use href="#i-users"/></svg>
+        <h3>供给端缺少稳定订单</h3>
+        <p>教练、救援师傅、维修工、宠物照护者与保洁人员，普遍缺少跨品类的订单入口与统一的结算与信用体系。</p>
+      </div>
+      <div class="card">
+        <svg class="ico" style="color:var(--accent)"><use href="#i-layers"/></svg>
+        <h3>单品类平台复用率低</h3>
+        <p>每进入一个品类就重建一套下单、派单、履约、结算与风控系统，导致扩张成本高、跨品类协同弱。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">产品与模式</div>
+      <h2>一个大厅，两层供给</h2>
+      <p class="sub">平台把「需求」抽象为任务，把「服务者」抽象为带资质的资源，把「成交」抽象为交易，把「口碑」抽象为信任分。品类只是插件，履约与结算能力共用。</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <span class="tag">需求侧</span>
+        <svg class="ico" style="color:var(--accent)"><use href="#i-city"/></svg>
+        <h3>统一入口</h3>
+        <p>一个 App 覆盖陪驾、应急、维修、宠物、家政；按当前位置就近派单，下单即锁价，服务后确认支付。</p>
+      </div>
+      <div class="card">
+        <span class="tag">供给侧</span>
+        <svg class="ico" style="color:var(--accent)"><use href="#i-car"/></svg>
+        <h3>按资质分层</h3>
+        <p>教练、道路救援、维修、宠物、家政资质分别校验；同一抢单大厅，按品类向合格服务者推送订单。</p>
+      </div>
+      <div class="card">
+        <span class="tag">履约侧</span>
+        <svg class="ico" style="color:var(--accent)"><use href="#i-rule"/></svg>
+        <h3>统一流程与规则</h3>
+        <p>抢单、签到、计时、签退、确认支付全链路一致；超时、扩圈、取消与罚分按订单类别配置，运营无需发版。</p>
+      </div>
+      <div class="card">
+        <span class="tag">资金侧</span>
+        <svg class="ico" style="color:var(--accent)"><use href="#i-data"/></svg>
+        <h3>交易与分账</h3>
+        <p>订单金额下单锁定，成交后按佣金比例分账；预约定金、退款、支付回调由统一交易层处理。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">商业模式</div>
+      <h2>抽成清晰，扩品类不重建系统</h2>
+      <p class="sub">当前收入结构以订单佣金为主，定金承担预约约束与资金沉淀作用。以下金额按平台现行公开价目测算，不含支付通道费、补贴与获客成本。</p>
+    </div>
+    <table>
+      <thead>
+        <tr><th>订单类型</th><th>客单价示例</th><th>平台服务费（20%）</th><th>服务者所得（80%）</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>应急 · 补胎 / 搭电</td><td class="num">¥50</td><td class="num">¥10</td><td class="num">¥40</td></tr>
+        <tr><td>应急 · 充电 30 分钟</td><td class="num">¥90</td><td class="num">¥18</td><td class="num">¥72</td></tr>
+        <tr><td>及时维修</td><td class="num">¥80</td><td class="num">¥16</td><td class="num">¥64</td></tr>
+        <tr><td>即时宠物</td><td class="num">¥60</td><td class="num">¥12</td><td class="num">¥48</td></tr>
+        <tr><td>即时家政 2 小时</td><td class="num">¥100</td><td class="num">¥20</td><td class="num">¥80</td></tr>
+        <tr><td>陪驾 · 经济型 2 小时</td><td class="num">¥200</td><td class="num">¥40</td><td class="num">¥160</td></tr>
+        <tr><td>陪驾 · 豪华型 2 小时</td><td class="num">¥1,000</td><td class="num">¥200</td><td class="num">¥800</td></tr>
+      </tbody>
+    </table>
+    <div class="grid" style="margin-top:18px">
+      <div class="card">
+        <h3>主收入：订单佣金</h3>
+        <p>按成交订单金额收取 20% 服务费，佣金比例由规则中心配置，可按品类或城市调整。</p>
+      </div>
+      <div class="card">
+        <h3>预约定金</h3>
+        <p>陪驾预约单收取 30% 定金，用于锁定服务者与时间；取消按梯度规则处理，退款原路返回。</p>
+      </div>
+      <div class="card">
+        <h3>可扩展收入（规划）</h3>
+        <p>材料费与上门距离费、夜间加价、保险与延保、企业客户月结、维保与宠物生态服务。均需在现有计价组件上扩展，不改变履约主流程。</p>
+      </div>
+    </div>
+    <div class="note">
+      单位经济需按城市实测：订单密度决定履约时效与补贴强度，客单价决定抽成绝对值。本页只呈现已配置的价格与费率，不对订单量、用户数或收入做预测。
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">市场测算框架</div>
+      <h2>先算清一座城，再谈复制</h2>
+      <p class="sub">平台不引用未经核实的第三方数字，建议用目标城市的公开数据按以下框架测算，并在单城验证后再外推。</p>
+    </div>
+    <div class="formula">
+      <p style="margin:0 0 10px"><b>出行与道路服务</b>：<code>汽车保有量 × 陪驾/应急渗透率 × 年均使用次数 × 客单价</code></p>
+      <p style="margin:0 0 10px"><b>居家服务</b>：<code>家庭户数 × 上门维修/宠物/家政渗透率 × 年均使用次数 × 客单价</code></p>
+      <p style="margin:0"><b>平台收入</b>：<code>成交 GMV × 佣金率（默认 20%）</code>，再扣除支付通道费、补贴、客服与履约保障成本。</p>
+    </div>
+    <div class="kpi" style="margin-top:18px">
+      <div><b>密度</b><span>单城可服务半径内的在线服务者数量</span></div>
+      <div><b>时效</b><span>接单时长、到达时长、履约完成率</span></div>
+      <div><b>复购</b><span>同品类复购与跨品类迁移率</span></div>
+      <div><b>抽成</b><span>GMV × 佣金率，扣除通道与补贴</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">壁垒</div>
+      <h2>不是功能堆叠，是复用能力</h2>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <svg class="ico" style="color:var(--accent)"><use href="#i-layers"/></svg>
+        <h3>对象化内核</h3>
+        <p>任务、资源、交易、信任、治理五类对象跨品类复用；新增品类是配置与页面工作，不是重写一套系统。</p>
+      </div>
+      <div class="card">
+        <svg class="ico" style="color:var(--accent)"><use href="#i-rule"/></svg>
+        <h3>规则中心</h3>
+        <p>价格、佣金、准入、超时、取消与罚分均可在线调整并留痕回滚，运营策略不依赖发版。</p>
+      </div>
+      <div class="card">
+        <svg class="ico" style="color:var(--accent)"><use href="#i-shield"/></svg>
+        <h3>资质与信任资产</h3>
+        <p>按品类资质准入 + 三维评价 + 信任分门槛，形成可迁移的服务者信用档案，降低跨品类交易摩擦。</p>
+      </div>
+      <div class="card">
+        <svg class="ico" style="color:var(--accent)"><use href="#i-growth"/></svg>
+        <h3>扩张边际成本低</h3>
+        <p>新城市复制规则模板与履约流程；新品类复用大厅、结算、通知与客服工具，边际研发投入递减。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">增长路径</div>
+      <h2>单城密度优先，再谈品类与城市</h2>
+    </div>
+    <div class="timeline">
+      <div class="item"><h4>阶段一：单城密度</h4><p>以陪驾与应急服务切入，验证接单时效、履约质量与结算闭环；先把一个城市的核心区域做密。</p></div>
+      <div class="item"><h4>阶段二：品类扩张</h4><p>在已有用户与服务者基础上引入维修、宠物、家政，复用大厅与结算，提升单用户频次与服务者收入。</p></div>
+      <div class="item"><h4>阶段三：跨城复制</h4><p>沉淀城市运营手册与规则模板，按「规则 + 资质 + 本地供给」复制到新城市。</p></div>
+      <div class="item"><h4>阶段四：生态延伸</h4><p>围绕车与家延伸保险、维保、材料供应链与企业客户服务，从履约平台走向服务网络。</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">当前进展</div>
+      <h2>工程能力已就绪，等待单城运营验证</h2>
+      <p class="sub">以下为系统当前已实现的能力，不包含用户量、订单量或收入数据；这些指标需要在运营阶段产生。</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>交易闭环</h3>
+        <p>下单锁价、抢单准入、签到签退、客户确认支付、佣金分账、退款与定金，全链路已跑通并有自动化测试覆盖。</p>
+      </div>
+      <div class="card">
+        <h3>多品类履约</h3>
+        <p>陪驾、补胎、搭电、充电、维修、宠物、家政七类服务可按目录配置下单；计费支持按次、按分钟、按小时。</p>
+      </div>
+      <div class="card">
+        <h3>规则化运营</h3>
+        <p>服务价目、佣金、定金比例、超时与扩圈、取消罚分均可在管理端调整；订单类别区分陪驾与上门服务。</p>
+      </div>
+      <div class="card">
+        <h3>质量与风控</h3>
+        <p>按品类资质准入、信任分门槛、资源禁用、抢单串行化防并发、支付回调验签与退款流程。</p>
+      </div>
+    </div>
+    <div class="note">
+      上线前待完成：为目标城市服务者铺设对应品类资质；补充满意度、时效、复购等运营数据；服务预约与材料费计价按业务需要扩展。
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">风险与对策</div>
+      <h2>把风险写在纸上</h2>
+    </div>
+    <table>
+      <thead><tr><th>风险</th><th>影响</th><th>对策</th></tr></thead>
+      <tbody>
+        <tr><td>合格供给不足</td><td>服务单无人可接，履约时效下降</td><td>按品类定向招募与资质认证；冷启动期聚焦优势品类，逐步扩类</td></tr>
+        <tr><td>履约安全与合规</td><td>道路救援、维修、家政涉及安全与资质要求</td><td>资质审核、服务留痕、评价与禁用机制；必要时引入保险与培训</td></tr>
+        <tr><td>价格竞争</td><td>补贴战压缩抽成空间</td><td>以时效与确定性而非低价竞争；用会员与企业客户提升复购</td></tr>
+        <tr><td>单城密度不足</td><td>接单慢、取消率高、体验负循环</td><td>按区域做密度而非全城铺开；用扩圈与预约单平滑供需</td></tr>
+        <tr><td>支付与退款</td><td>资金差错影响信任</td><td>统一交易层、回调验签、退款原路、订单与支付对账</td></tr>
+        <tr><td>跨品类管理复杂度</td><td>规则与资质组合增多</td><td>目录与策略对象化，规则中心统一配置与回滚</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">资金用途建议</div>
+      <h2>把钱花在密度与信任上</h2>
+      <p class="sub">以下为建议比例，需按实际融资额、城市数量与阶段调整。</p>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>40% · 城市冷启动与供给认证</h3><p>区域密度运营、服务者招募、资质审核与首单激励。</p></div>
+      <div class="card"><h3>30% · 产品与安全</h3><p>履约工具、客服与争议处理、保险与安全能力、数据看板。</p></div>
+      <div class="card"><h3>20% · 运营与客服</h3><p>城市运营团队、服务质量抽检、用户增长与复购运营。</p></div>
+      <div class="card"><h3>10% · 技术基础设施</h3><p>稳定性、支付与对账、风控、多城市部署与可观测性。</p></div>
+    </div>
+    <div class="dark-box" style="margin-top:24px">
+      <h3>一句话结论</h3>
+      <p>这是一个以「履约引擎」为核心的城市服务网络：陪驾验证密度与信任，应急与上门服务放大频次，规则与资质体系支撑跨品类、跨城市复制。当前工程闭环已完成，下一步的关键不是再写功能，而是用一座城的密度数据证明单位经济成立。</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>城市服务 · 投资者版介绍 · 2026-11</div>
+    <div>本文件为产品与业务介绍，不构成投资建议；价格与规则以系统实际配置为准。</div>
+  </div>
+</footer>
+
+</body>
+</html>
