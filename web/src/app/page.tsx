@@ -174,10 +174,15 @@ export default function HomePage() {
       <main>
         {/* 一句话说明项目是什么，放在页面最前端 */}
         <div className="border-b border-border/60 bg-primary/5">
-          <p className="mx-auto w-full max-w-6xl px-5 py-2.5 text-center text-xs leading-6 text-muted-foreground sm:text-sm">
-            <span className="font-semibold text-primary">即时百分百</span>
-            是城市即时服务平台：陪驾、道路应急、上门维修、宠物照护、家政保洁，一个入口就近派单，附近有资质的人马上接单。
-          </p>
+          <div className="mx-auto w-full max-w-6xl px-5 py-3.5 text-center">
+            <p className="text-base font-medium leading-7 text-foreground sm:text-lg">
+              <span className="font-semibold text-primary">《即时》百分百</span>
+              是城市即时服务平台：让即时需求获得即时满足。
+            </p>
+            <p className="mt-1 text-base leading-7 text-muted-foreground sm:text-lg">
+              生活、工作与商务全面覆盖
+            </p>
+          </div>
         </div>
 
         {/* 首屏 */}
