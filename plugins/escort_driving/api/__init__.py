@@ -7,10 +7,12 @@
 
 from __future__ import annotations
 
+from .admin_services import router as admin_services_router
 from .coaches import router as coaches_router
 from .deals import router as escort_deals_router
 from .orders import router as orders_router
 from .payments import router as escort_payments_router
+from .preferences import router as preferences_router
 from .reviews import router as reviews_router
 
 # 注册顺序与原有核心静态注册保持一致
@@ -20,13 +22,17 @@ ROUTERS = (
     reviews_router,
     escort_payments_router,
     escort_deals_router,
+    admin_services_router,
+    preferences_router,
 )
 
 __all__ = [
     "ROUTERS",
+    "admin_services_router",
     "coaches_router",
     "escort_deals_router",
     "orders_router",
     "escort_payments_router",
+    "preferences_router",
     "reviews_router",
 ]

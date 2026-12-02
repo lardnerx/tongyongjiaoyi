@@ -454,16 +454,15 @@ def test_escort_order_kind_is_escort(client_and_server):
     assert resp.json()["data"]["order_kind"] == "escort"
 
 
-def test_claim_service_order_rejected_without_category_credential(client_and_server):
-    """只有教练资质抢充电单：403，提示缺道路救援资质，订单保持 published。"""
+def test_claim_service_order_allowed_without_category_credential(client_and_server):
+    """服务单不校验品类资质：只有教练资质的司机也能抢充电单。"""
     client, server = client_and_server
     task_id = _create_service_order(client, server, service_type="charge", quantity=10)
     _register_coach(server, "coach_1")
 
     resp = _claim(client, server, task_id, "coach_1")
-    assert resp.status_code == 403
-    assert "道路救援" in resp.json()["message"]
-    assert server.task_repo.find_by_id(task_id).status == "published"
+    assert resp.status_code == 200
+    assert resp.json()["data"]["status"] == "assigned"
 
 
 def test_claim_service_order_allowed_with_category_credential(client_and_server):

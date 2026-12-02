@@ -113,3 +113,9 @@ web/src/app/icon.jpg
 web/src/app/page.tsx
 web/src/app/(protected)/escort/student/vehicle-agency/page.tsx
 web/src/app/(protected)/escort/student/vehicle-care/page.tsx
+plugins/escort_driving/api/admin_services.py
+plugins/escort_driving/api/preferences.py
+plugins/escort_driving/preferences.py
+web/src/app/(protected)/admin/services/page.tsx
+web/src/app/(protected)/escort/student/service/[code]/page.tsx
+web/src/components/coach-business-preferences.tsx

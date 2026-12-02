@@ -37,14 +37,6 @@
       "business": 400.0
     },
     "escort.pricing.default_hourly_rate": 80.0,
-    "escort.pricing.service_unit_prices": {
-      "tire": 50.0,
-      "jump_start": 50.0,
-      "charge": 3.0,
-      "repair": 80.0,
-      "pet": 60.0,
-      "housekeeping": 50.0
-    },
     "escort.pricing.deposit_ratio": 0.3,
     "escort.pricing.commission_rate": 0.2,
     "escort.cancel.scheduled.penalty_tiers": [

@@ -235,8 +235,10 @@ def test_service_order_amounts_by_quantity_mode(
     assert resp.json()["data"]["settled_amount"] == expected_amount
 
 
-def test_service_order_claim_requires_category_credential(client_and_server):
-    """只有教练资质的司机抢补胎单：403，订单保持 published，不建立交易。"""
+def test_service_order_claim_no_longer_requires_category_credential(
+    client_and_server,
+):
+    """服务单不再校验品类资质：只有教练资质的司机也能抢补胎单。"""
     client, server = client_and_server
     order = _create_service_order(client, server, service_type="tire")
     task_id = order["task_id"]
@@ -247,10 +249,8 @@ def test_service_order_claim_requires_category_credential(client_and_server):
         json={"coach_id": "coach_1"},
         headers=_auth_headers(server, "coach_1", role="supplier"),
     )
-    assert resp.status_code == 403
-    assert "道路救援" in resp.json()["message"]
-    assert server.task_repo.find_by_id(task_id).status == "published"
-    assert server.deal_repo.find_by_task(task_id) == []
+    assert resp.status_code == 200, resp.text
+    assert server.task_repo.find_by_id(task_id).status == "assigned"
 
 
 def test_service_order_cancel_after_claim_cancels_deal_and_charges_penalty(client_and_server):

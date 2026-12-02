@@ -9,6 +9,8 @@
     escort.pricing.default_hourly_rate 车型缺失时的兜底单价
     escort.pricing.deposit_ratio      定金比例
     escort.pricing.commission_rate    平台佣金比例
+
+服务单单价统一取后台「服务类型目录」（escort.service.catalog），不再单独维护价目表。
 """
 from __future__ import annotations
 
@@ -24,12 +26,7 @@ from umcp_core.layers.l4.transaction import (
     PaymentStatus,
 )
 
-from .services import (
-    DEFAULT_SERVICE_UNIT_PRICES,
-    SERVICE_NAMES,
-    service_amount,
-    service_unit_price,
-)
+from .services import get_offering, service_unit_price
 
 DEFAULT_CAR_TYPE_HOURLY: dict[str, float] = {
     "economy": 100.0,
@@ -56,16 +53,12 @@ class EscortPaymentSchema(PaymentSchema):
         commission_rate: float = DEFAULT_COMMISSION_RATE,
         deposit_ratio: float = DEFAULT_DEPOSIT_RATIO,
         car_type_rates: dict[str, float] | None = None,
-        service_unit_prices: dict[str, float] | None = None,
     ) -> None:
         self._config_provider = config_provider
         self._default_hourly_rate = hourly_rate
         self._default_commission_rate = commission_rate
         self._default_deposit_ratio = deposit_ratio
         self._default_car_type_rates = dict(car_type_rates or DEFAULT_CAR_TYPE_HOURLY)
-        self._default_service_prices = dict(
-            service_unit_prices or DEFAULT_SERVICE_UNIT_PRICES
-        )
 
     # ------------------------------------------------------------------
     # 规则读取
@@ -115,17 +108,15 @@ class EscortPaymentSchema(PaymentSchema):
             return 0.0
 
     def _resolve_service(self, task: Task) -> tuple[str, float, float] | None:
-        """应急服务订单返回 (服务类型, 单价, 数量)，非服务单返回 None。"""
+        """服务订单返回 (服务类型, 单价, 数量)，非服务单返回 None。
+
+        单价取后台服务类型目录（``escort.service.catalog``），与下单页展示同源。
+        """
         service_type = str(task.structured_fields.get("service_type") or "")
         if not service_type:
             return None
-        rates = self._cfg(
-            "escort.pricing.service_unit_prices", self._default_service_prices
-        )
-        if not isinstance(rates, dict):
-            rates = self._default_service_prices
         try:
-            rate = float(rates.get(service_type, 0.0) or 0.0)
+            rate = service_unit_price(service_type, self._config())
             quantity = float(
                 task.structured_fields.get("service_quantity") or 1.0
             )
@@ -151,10 +142,14 @@ class EscortPaymentSchema(PaymentSchema):
                 )
             except (TypeError, ValueError):
                 base_amount = round(rate * quantity, 2)
+            offering = get_offering(
+                service_type, self._config(), include_disabled=True
+            )
             pricing_meta = {
                 "pricing": "service_unit",
                 "service_type": service_type,
-                "service_name": SERVICE_NAMES.get(service_type, service_type),
+                "service_name": task.structured_fields.get("service_name")
+                or (offering.name if offering is not None else service_type),
                 "rate": rate,
                 "quantity": quantity,
                 "locked_amount": base_amount,

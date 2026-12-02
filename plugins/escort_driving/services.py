@@ -1,15 +1,29 @@
-"""应急/上门服务目录（行业主数据唯一事实源）。
+"""应急/上门/车辆服务目录（行业主数据唯一事实源）。
 
-服务品类（补胎、充电、维修、家政等）的名称、单位、价目、可选项目与数量规则
-统一在此建模：
-- 下单校验、L4 计价、前端下单页渲染都从本目录读取；
-- 价目可被规则配置 ``escort.pricing.service_unit_prices`` 覆盖，运营调价无需改代码；
-- 前端通过 ``GET /api/v1/escort/services`` 获取目录，避免前后端各存一份价目表。
+服务品类（名称、项目、价目、上架状态）统一由规则配置 ``escort.service.catalog``
+持久化管理：
+
+- 后台「服务类型管理」可新增/修改/删除（删除为下架，保留历史订单快照）；
+- 用户端服务页、下单页按目录中「上架且展示」的品类渲染；
+- 下单校验、L4 计价从同一目录读取，运营调价无需改代码。
+
+``SERVICE_OFFERINGS`` 仅作为首次运行的种子数据，后续以规则配置为准。
 """
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Iterable
+
+# 服务目录规则键：值为目录项数组，后台写入、前端读取
+CATALOG_RULE_KEY = "escort.service.catalog"
+CATALOG_CATEGORY = "escort.service"
+CATALOG_DESCRIPTION = "服务类型目录（名称、服务项目、价格、上架状态）"
+
+# 前台默认展示的品类：其余品类保留可下单能力（兼容旧入口与历史订单），但不在用户端展示
+_VISIBLE_BY_DEFAULT = {"vehicle_care", "vehicle_agency"}
+
+_QUANTITY_MODES = ("fixed", "hours", "minutes")
 
 
 @dataclass(frozen=True)
@@ -17,7 +31,7 @@ class ServiceOffering:
     """单个服务品类的定义。"""
 
     code: str
-    group: str  # emergency=应急服务，home=上门服务，vehicle=车辆服务
+    group: str  # emergency=应急服务，home=上门服务，vehicle=车辆服务，custom=后台新增
     name: str
     unit: str  # 次 / 分钟 / 小时
     default_price: float
@@ -30,7 +44,7 @@ class ServiceOffering:
     max_quantity: float = 1.0
     item_label: str | None = None
     item_options: tuple[str, ...] = ()
-    # 该品类抢单所需的 L2 资质（resource.capabilities / user.metadata.credentials）
+    # 该品类抢单所需的 L2 资质（仅作目录说明，抢单不再按品类拦截）
     required_credentials: tuple[str, ...] = ()
 
 
@@ -151,32 +165,298 @@ def credential_label(code: str) -> str:
     return CREDENTIAL_LABELS.get(code, code)
 
 
-def get_offering(code: str) -> ServiceOffering | None:
-    """按服务类型取目录项；未知类型返回 None。"""
-    return next((item for item in SERVICE_OFFERINGS if item.code == code), None)
+# ---------------------------------------------------------------------------
+# 目录读写
+# ---------------------------------------------------------------------------
 
 
-def _price_overrides(config: Any) -> dict[str, float]:
-    """读取规则配置中的服务价目覆盖值。"""
-    if config is None:
-        return {}
-    raw = config.get("escort.pricing.service_unit_prices", default=None)
+def _as_float(value: Any, default: float) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _as_int(value: Any, default: int) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _clean_items(raw: Any) -> list[str]:
+    """服务项目去空、去重并保持顺序。"""
+    if not isinstance(raw, (list, tuple)):
+        return []
+    items: list[str] = []
+    for entry in raw:
+        text = str(entry).strip()
+        if text and text not in items:
+            items.append(text)
+    return items
+
+
+def _default_catalog() -> list[dict[str, Any]]:
+    """首次运行的种子目录：旧品类保留但不在用户端展示。"""
+    catalog: list[dict[str, Any]] = []
+    for index, offering in enumerate(SERVICE_OFFERINGS):
+        catalog.append(
+            {
+                "code": offering.code,
+                "group": offering.group,
+                "name": offering.name,
+                "unit": offering.unit,
+                "unit_price": offering.default_price,
+                "description": offering.description,
+                "item_label": offering.item_label,
+                "item_options": list(offering.item_options),
+                "quantity_mode": offering.quantity_mode,
+                "default_quantity": offering.default_quantity,
+                "quantity_options": list(offering.quantity_options),
+                "min_quantity": offering.min_quantity,
+                "max_quantity": offering.max_quantity,
+                "required_credentials": list(offering.required_credentials),
+                "enabled": True,
+                "visible": offering.code in _VISIBLE_BY_DEFAULT,
+                "sort": index,
+            }
+        )
+    return catalog
+
+
+def _normalize_item(raw: Any, index: int) -> dict[str, Any] | None:
+    """把配置中的目录项归一化；缺少 code/name 的脏数据直接丢弃。"""
     if not isinstance(raw, dict):
-        return {}
-    overrides: dict[str, float] = {}
-    for key, value in raw.items():
-        try:
-            overrides[str(key)] = float(value)
-        except (TypeError, ValueError):
+        return None
+    code = str(raw.get("code") or "").strip()
+    name = str(raw.get("name") or "").strip()
+    if not code or not name:
+        return None
+    quantity_mode = str(raw.get("quantity_mode") or "fixed").strip()
+    if quantity_mode not in _QUANTITY_MODES:
+        quantity_mode = "fixed"
+    quantity_options = [
+        _as_float(value, 0.0)
+        for value in (raw.get("quantity_options") or [])
+        if _as_float(value, 0.0) > 0
+    ]
+    item_options = _clean_items(
+        raw.get("item_options", raw.get("items"))
+    )
+    item_label = raw.get("item_label")
+    if item_options and not item_label:
+        item_label = "服务项目"
+    if not item_options:
+        item_label = None
+    return {
+        "code": code,
+        "group": str(raw.get("group") or "custom"),
+        "name": name,
+        "unit": str(raw.get("unit") or "次"),
+        "unit_price": max(_as_float(raw.get("unit_price", raw.get("price")), 0.0), 0.0),
+        "description": str(raw.get("description") or ""),
+        "item_label": item_label,
+        "item_options": item_options,
+        "quantity_mode": quantity_mode,
+        "default_quantity": _as_float(raw.get("default_quantity"), 1.0) or 1.0,
+        "quantity_options": quantity_options,
+        "min_quantity": _as_float(raw.get("min_quantity"), 1.0),
+        "max_quantity": _as_float(raw.get("max_quantity"), 1.0),
+        "required_credentials": _clean_items(raw.get("required_credentials")),
+        "enabled": bool(raw.get("enabled", True)),
+        "visible": bool(raw.get("visible", True)),
+        "sort": _as_int(raw.get("sort"), index),
+    }
+
+
+def load_catalog(config: Any = None) -> list[dict[str, Any]]:
+    """读取完整服务目录（含已下架/未展示品类），未配置时返回种子目录。"""
+    raw = None
+    if config is not None:
+        raw = config.get(CATALOG_RULE_KEY, default=None)
+    if not isinstance(raw, list) or not raw:
+        return _default_catalog()
+    catalog: list[dict[str, Any]] = []
+    for index, entry in enumerate(raw):
+        item = _normalize_item(entry, index)
+        if item is not None:
+            catalog.append(item)
+    if not catalog:
+        return _default_catalog()
+    catalog.sort(key=lambda item: item["sort"])
+    return catalog
+
+
+def save_catalog(
+    config: Any,
+    catalog: Iterable[dict[str, Any]],
+    *,
+    updated_by: str | None = None,
+    reason: str = "服务目录更新",
+) -> list[dict[str, Any]]:
+    """保存完整服务目录到规则配置中心。"""
+    if config is None:
+        raise RuntimeError("规则配置中心未注册")
+    normalized: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for index, entry in enumerate(catalog):
+        item = _normalize_item(entry, index)
+        if item is None or item["code"] in seen:
             continue
-    return overrides
+        seen.add(item["code"])
+        normalized.append(item)
+    config.set(
+        key=CATALOG_RULE_KEY,
+        value=normalized,
+        updated_by=updated_by,
+        category=CATALOG_CATEGORY,
+        description=CATALOG_DESCRIPTION,
+        reason=reason,
+    )
+    return normalized
+
+
+def find_catalog_item(code: str, config: Any = None) -> dict[str, Any] | None:
+    """按品类编码查找目录项（含已下架）。"""
+    return next(
+        (item for item in load_catalog(config) if item["code"] == code), None
+    )
+
+
+def create_catalog_item(
+    config: Any,
+    *,
+    name: str,
+    price: float,
+    description: str = "",
+    items: Iterable[str] = (),
+    item_label: str | None = "服务项目",
+    updated_by: str | None = None,
+) -> dict[str, Any]:
+    """新增服务类型，返回落库后的目录项。"""
+    catalog = load_catalog(config)
+    code = f"svc_{uuid.uuid4().hex[:8]}"
+    while any(item["code"] == code for item in catalog):
+        code = f"svc_{uuid.uuid4().hex[:8]}"
+    item_options = _clean_items(items)
+    item = _normalize_item(
+        {
+            "code": code,
+            "group": "custom",
+            "name": name,
+            "unit": "次",
+            "unit_price": price,
+            "description": description,
+            "item_label": (item_label or "服务项目") if item_options else None,
+            "item_options": item_options,
+            "enabled": True,
+            "visible": True,
+            "sort": max((entry["sort"] for entry in catalog), default=-1) + 1,
+        },
+        len(catalog),
+    )
+    assert item is not None
+    catalog.append(item)
+    save_catalog(config, catalog, updated_by=updated_by, reason="新增服务类型")
+    return item
+
+
+def update_catalog_item(
+    config: Any,
+    code: str,
+    *,
+    name: str | None = None,
+    price: float | None = None,
+    description: str | None = None,
+    items: Iterable[str] | None = None,
+    item_label: str | None = None,
+    updated_by: str | None = None,
+) -> dict[str, Any] | None:
+    """修改服务类型（名称/价格/服务项目/说明），返回更新后的目录项。"""
+    catalog = load_catalog(config)
+    target = next((item for item in catalog if item["code"] == code), None)
+    if target is None:
+        return None
+    if name is not None and name.strip():
+        target["name"] = name.strip()
+    if price is not None:
+        target["unit_price"] = max(float(price), 0.0)
+    if description is not None:
+        target["description"] = description.strip()
+    if items is not None:
+        target["item_options"] = _clean_items(items)
+        if target["item_options"]:
+            target["item_label"] = (item_label or target["item_label"] or "服务项目")
+        else:
+            target["item_label"] = None
+    elif item_label is not None and target["item_options"]:
+        target["item_label"] = item_label.strip() or target["item_label"]
+    save_catalog(config, catalog, updated_by=updated_by, reason="修改服务类型")
+    return target
+
+
+def set_catalog_status(
+    config: Any,
+    code: str,
+    *,
+    enabled: bool,
+    visible: bool | None = None,
+    updated_by: str | None = None,
+    reason: str = "服务类型上下架",
+) -> dict[str, Any] | None:
+    """上架/下架服务类型：下架后不可下单、不在用户端展示。"""
+    catalog = load_catalog(config)
+    target = next((item for item in catalog if item["code"] == code), None)
+    if target is None:
+        return None
+    target["enabled"] = bool(enabled)
+    target["visible"] = bool(enabled if visible is None else visible)
+    save_catalog(config, catalog, updated_by=updated_by, reason=reason)
+    return target
+
+
+# ---------------------------------------------------------------------------
+# 目录消费（下单/计价/前端展示）
+# ---------------------------------------------------------------------------
+
+
+def _offering_from_item(item: dict[str, Any]) -> ServiceOffering:
+    return ServiceOffering(
+        code=item["code"],
+        group=item["group"],
+        name=item["name"],
+        unit=item["unit"],
+        default_price=float(item["unit_price"]),
+        description=item["description"],
+        quantity_mode=item["quantity_mode"],
+        default_quantity=float(item["default_quantity"]),
+        quantity_options=tuple(float(v) for v in item["quantity_options"]),
+        min_quantity=float(item["min_quantity"]),
+        max_quantity=float(item["max_quantity"]),
+        item_label=item["item_label"],
+        item_options=tuple(item["item_options"]),
+        required_credentials=tuple(item["required_credentials"]),
+    )
+
+
+def get_offering(
+    code: str, config: Any = None, *, include_disabled: bool = False
+) -> ServiceOffering | None:
+    """按服务类型取目录项；默认只返回已上架品类。"""
+    item = find_catalog_item(code, config)
+    if item is None:
+        return None
+    if not include_disabled and not item["enabled"]:
+        return None
+    return _offering_from_item(item)
 
 
 def service_unit_price(code: str, config: Any = None) -> float:
-    """服务单价（元/次、元/分钟或元/小时），规则未配置时用目录默认价。"""
-    offering = get_offering(code)
-    default = offering.default_price if offering is not None else 0.0
-    return _price_overrides(config).get(code, default)
+    """服务单价（元/次、元/分钟或元/小时），取后台配置的目录价。"""
+    item = find_catalog_item(code, config)
+    if item is not None:
+        return float(item["unit_price"])
+    return 0.0
 
 
 def service_amount(
@@ -223,35 +503,47 @@ def _fmt_price(value: float) -> str:
     return f"{value:g}"
 
 
-def _price_note(offering: ServiceOffering, price: float) -> str:
-    """展示用价目标签：充电按 10 分钟展示，其余按目录单位展示。"""
-    if offering.code == "charge":
+def _price_note(item: dict[str, Any], price: float) -> str:
+    """展示用价目标签：按分钟计费的品类按 10 分钟展示，其余按目录单位展示。"""
+    if item["quantity_mode"] == "minutes":
         return f"{_fmt_price(price * 10)} 元/10 分钟"
-    return f"{_fmt_price(price)} 元/{offering.unit}"
+    return f"{_fmt_price(price)} 元/{item['unit']}"
 
 
-def service_catalog(config: Any = None) -> list[dict[str, Any]]:
-    """服务目录（含当前生效价目），供前端下单页渲染与校验。"""
+def service_catalog(
+    config: Any = None, *, visible_only: bool = True
+) -> list[dict[str, Any]]:
+    """服务目录（含当前生效价目与上架状态）。
+
+    visible_only=True 供用户端渲染：只返回「已上架且展示」的品类；
+    False 供后台管理：返回全部品类（含已下架），便于恢复。
+    """
     catalog: list[dict[str, Any]] = []
-    for offering in SERVICE_OFFERINGS:
-        price = service_unit_price(offering.code, config)
+    for item in load_catalog(config):
+        if visible_only and not (item["enabled"] and item["visible"]):
+            continue
+        price = float(item["unit_price"])
         catalog.append(
             {
-                "code": offering.code,
-                "group": offering.group,
-                "name": offering.name,
-                "unit": offering.unit,
+                "code": item["code"],
+                "group": item["group"],
+                "name": item["name"],
+                "unit": item["unit"],
                 "unit_price": price,
-                "price_note": _price_note(offering, price),
-                "description": offering.description,
-                "item_label": offering.item_label,
-                "item_options": list(offering.item_options),
-                "default_quantity": offering.default_quantity,
-                "quantity_options": list(offering.quantity_options),
-                # 抢单所需资质：前端可展示「需道路救援资质」等提示
-                "required_credentials": list(offering.required_credentials),
+                "price_note": _price_note(item, price),
+                "description": item["description"],
+                "item_label": item["item_label"],
+                "item_options": list(item["item_options"]),
+                "default_quantity": item["default_quantity"],
+                "quantity_options": list(item["quantity_options"]),
+                "enabled": item["enabled"],
+                "visible": item["visible"],
+                "sort": item["sort"],
+                # 抢单不再按资质拦截，字段保留供前端展示参考
+                "required_credentials": list(item["required_credentials"]),
                 "required_credentials_label": "、".join(
-                    credential_label(code) for code in offering.required_credentials
+                    credential_label(code)
+                    for code in item["required_credentials"]
                 ),
             }
         )

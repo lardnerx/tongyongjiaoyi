@@ -11,13 +11,13 @@ import { cn } from "@/lib/utils";
 import type { OrderInfo } from "@/types/escort";
 
 interface ServiceOrderFormProps {
-  /** 服务类型：repair / pet / housekeeping。 */
+  /** 服务类型编码：来自后台服务类型目录（如 vehicle_care / vehicle_agency）。 */
   serviceType: string;
 }
 
 /**
- * 上门服务下单页（及时维修/即时宠物/即时家政共用）。
- * 服务项、价目、可选内容均由后端服务目录下发，交互与陪驾、应急服务一致。
+ * 服务下单页（各服务类型共用）。
+ * 服务项、价目、可选内容均由后台服务目录下发，交互与陪驾、应急服务一致。
  */
 export function ServiceOrderForm({ serviceType }: ServiceOrderFormProps) {
   const router = useRouter();
@@ -80,8 +80,22 @@ export function ServiceOrderForm({ serviceType }: ServiceOrderFormProps) {
     }
   };
 
-  if (isLoading || !option) {
+  if (isLoading) {
     return <div className="p-4">加载中...</div>;
+  }
+
+  if (!option) {
+    return (
+      <div className="min-h-screen bg-gray-50 p-4">
+        <div className="mx-auto max-w-md space-y-4">
+          <h1 className="text-2xl font-bold">服务不可用</h1>
+          <p className="text-sm text-gray-500">该服务类型不存在或已下架。</p>
+          <Button className="w-full" onClick={() => router.push("/services")}>
+            返回服务列表
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   return (

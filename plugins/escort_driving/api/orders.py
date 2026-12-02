@@ -32,6 +32,7 @@ from ..cancel_policy import (
     cancel_policy,
     normalize_order_kind,
 )
+from ..preferences import matches_business, selected_business_types
 from ..services import (
     credential_label,
     get_offering,
@@ -199,22 +200,33 @@ def _order_no_of(task: Any) -> str:
 
 
 def _pick_coaches_for_order(
-    server: Any, lat: float, lng: float, radius_km: float
+    server: Any,
+    lat: float,
+    lng: float,
+    radius_km: float,
+    service_type: str | None = None,
 ) -> list[str]:
     """按半径筛选在线教练，返回应向其推送的 coach_id 列表。
 
     - radius_km <= 0 或未启用 LBS：不限制距离，推给所有在线教练
     - 否则只推给「在线 且 最新位置在半径内」的教练
+    - 只推给在个人中心勾选了对应业务的司机；未设置业务偏好时视为全部业务
     """
     manager = getattr(server, "ws_manager", None)
     online = list(manager.online_suppliers) if manager is not None else []
     lbs = getattr(server, "lbs_service", None)
     if lbs is None or radius_km <= 0:
-        return online
-    nearby_ids = {loc["resource_id"] for loc in lbs.nearby(lat, lng, radius_km)}
-    nearby_online = [uid for uid in online if uid in nearby_ids]
-    # 半径内没有在线司机时退化为全量在线司机，避免订单无人可推
-    return nearby_online or online
+        targets = online
+    else:
+        nearby_ids = {loc["resource_id"] for loc in lbs.nearby(lat, lng, radius_km)}
+        nearby_online = [uid for uid in online if uid in nearby_ids]
+        # 半径内没有在线司机时退化为全量在线司机，避免订单无人可推
+        targets = nearby_online or online
+    return [
+        uid
+        for uid in targets
+        if matches_business(selected_business_types(server, uid), service_type)
+    ]
 
 
 def _latest_deal(server: Any, task_id: str):
@@ -250,37 +262,23 @@ def _quote_deal(server: Any, task: Any, deal: Any) -> None:
 # - 用户档案：user.metadata["credentials"]
 # - L2 教练资源：resource.capabilities 中已认证且未过期的 certification
 #
-# 迁移策略（保证历史教练不被一次性拦死）：
-# 1. 平台尚未采集任何准入数据（无资源、无凭证声明、无评价）→ 放行并告警；
-# 2. 已声明资质但缺少该订单所需资质 → 拒绝（陪驾要求 coach_license，
-#    服务单按品类要求 roadside_assistance / maintenance / pet_care / housekeeping /
-#    vehicle_care / vehicle_agency）；
-# 3. 有档案但尚无评价 → 只校验资质，信任分从宽（否则新教练永远接不到
-#    第一单，也就无法积累评价）；
-# 4. 有评价 → 完整走 server.rule_engine（plugin.json 的
-#    access_rule_expression）校验资质与信任分。
+# 规则：
+# 1. 资源被禁用 → 拒绝；
+# 2. 平台尚未采集任何准入数据（无资源、无凭证声明、无评价）→ 放行并告警；
+# 3. 有档案但尚无评价 → 信任分从宽（否则新司机永远接不到第一单）；
+# 4. 有评价 → 服务单只校验信任分下限；陪驾单完整走 server.rule_engine
+#    （plugin.json 的 access_rule_expression，含教练资质）。
+#
+# 服务品类资质不再作为抢单门槛：司机在个人中心勾选业务，大厅按勾选过滤。
 # ---------------------------------------------------------------------------
 
 _REQUIRED_COACH_CREDENTIAL = "coach_license"
 _ADMISSION_TRUST_FLOOR = 4.0
 
 
-def _required_credentials(task: Any) -> tuple[str, ...]:
-    """订单所需资质：优先取订单对象上的固化值，历史订单按品类回退。
-
-    - 服务单（补胎/充电/维修/宠物/家政/车辆养护/车业代理）按服务目录的 required_credentials；
-    - 陪驾单要求教练资质 coach_license。
-    """
-    stored = task.structured_fields.get("required_credentials")
-    if stored:
-        return tuple(str(item) for item in stored)
-    service_type = str(task.structured_fields.get("service_type") or "")
-    if service_type:
-        offering = get_offering(service_type)
-        if offering is not None:
-            return offering.required_credentials
-        return ()
-    return (_REQUIRED_COACH_CREDENTIAL,)
+def _is_escort_order(task: Any) -> bool:
+    """是否为陪驾单（无 service_type 的订单）。"""
+    return not str(task.structured_fields.get("service_type") or "")
 
 
 class _AdmissionUser(User):
@@ -365,32 +363,42 @@ def _check_claim_admission(server: Any, coach_id: str, task: Any) -> None:
         )
         return
 
-    # 资质按订单品类校验：陪驾要教练资质，上门服务要对应品类资质
-    required = _required_credentials(task)
-    missing = [code for code in required if code not in credentials]
-    if credential_declared and missing:
-        labels = "、".join(credential_label(code) for code in missing)
-        raise PermissionDeniedError(
-            message=f"未通过准入校验：缺少所需资质（{labels}）"
+    if _is_escort_order(task):
+        # 陪驾单仍要求教练资质：平台已采集资质但缺失时直接拒绝
+        if credential_declared and _REQUIRED_COACH_CREDENTIAL not in credentials:
+            raise PermissionDeniedError(
+                message=(
+                    "未通过准入校验：缺少所需资质"
+                    f"（{credential_label(_REQUIRED_COACH_CREDENTIAL)}）"
+                )
+            )
+        if not rated:
+            logger.info(
+                "[ESCORT][ADMISSION] 教练 %s 尚无评价记录，信任分从宽", coach_id
+            )
+            return
+        # 陪驾单走完整 L7 准入表达式（教练资质 + 信任分）
+        subject = _AdmissionUser(
+            user_id=coach_id,
+            metadata={"credentials": sorted(credentials)},
         )
+        passed = server.rule_engine.check_access(subject, task)
+        if not passed:
+            raise PermissionDeniedError(
+                message=(
+                    f"未通过准入校验：教练资质或信任分不满足要求"
+                    f"（当前信任分 {trust_score:.2f}）"
+                )
+            )
+        return
 
+    # 服务单不校验品类资质，只保留信任分下限
     if not rated:
         logger.info(
             "[ESCORT][ADMISSION] 教练 %s 尚无评价记录，信任分从宽", coach_id
         )
         return
-
-    subject = _AdmissionUser(
-        user_id=coach_id,
-        metadata={"credentials": sorted(credentials)},
-    )
-    if _REQUIRED_COACH_CREDENTIAL in required:
-        # 陪驾单走完整 L7 准入表达式（资质 + 信任分）
-        passed = server.rule_engine.check_access(subject, task)
-    else:
-        # 服务品类的资质已在上面按品类校验，L7 表达式含 coach_license 假设，这里只校验信任分
-        passed = trust_score >= _ADMISSION_TRUST_FLOOR
-    if not passed:
+    if trust_score < _ADMISSION_TRUST_FLOOR:
         raise PermissionDeniedError(
             message=(
                 f"未通过准入校验：信任分 {trust_score:.2f} "
@@ -631,11 +639,12 @@ async def create_order(
     current_user: User = Depends(get_current_user),
 ) -> Envelope:
     """学员下单（实时单/预约单）。"""
+    rule_config = getattr(server, "rule_config", None)
     scheduled_at = None
     if req.scheduled_at:
         scheduled_at = datetime.fromisoformat(req.scheduled_at)
 
-    # 服务单：品类、服务内容与数量规则统一由服务目录定义
+    # 服务单：品类、服务内容与数量规则统一由后台服务目录定义
     service_type = (req.service_type or "").strip() or None
     service_item: str | None = None
     service_quantity: float | None = None
@@ -643,9 +652,9 @@ async def create_order(
     duration_hours = float(req.duration_hours or 1.0)
     offering = None
     if service_type:
-        offering = get_offering(service_type)
+        offering = get_offering(service_type, rule_config)
         if offering is None:
-            raise ValidationError(message=f"不支持的服务类型 {service_type}")
+            raise ValidationError(message="服务类型不存在或已下架")
         try:
             service_item = validate_service_item(
                 offering, (req.service_item or "").strip() or None
@@ -682,10 +691,10 @@ async def create_order(
         task.structured_fields["remark"] = remark
     # 订单号：年月日时分 + 5 位序号，落库后前端不再依赖 task_id 片段展示
     task.structured_fields["order_no"] = _new_order_no(datetime.utcnow())
-    # 服务单金额下单即锁定：展示与结算同源，运营改价不影响存量订单
+    # 服务单金额下单即锁定：展示与结算同源，后台改价不影响存量订单
     if service_type:
         task.structured_fields["service_amount"] = service_amount(
-            service_type, service_quantity, getattr(server, "rule_config", None)
+            service_type, service_quantity, rule_config
         )
     # 抢单资质要求随订单对象固化：服务单按品类，陪驾单要求教练资质
     task.structured_fields["required_credentials"] = (
@@ -754,14 +763,13 @@ async def create_order(
                 "created_at": _iso_utc(task.created_at),
             },
         }
-        rule_config = getattr(server, "rule_config", None)
         radius_km = (
             rule_config.get("escort.match.realtime.radius_km", default=5.0)
             if rule_config is not None
             else 5.0
         )
         target_coach_ids = _pick_coaches_for_order(
-            server, req.origin_lat, req.origin_lng, radius_km
+            server, req.origin_lat, req.origin_lng, radius_km, service_type
         )
         try:
             await manager.broadcast_to_suppliers(message, target_coach_ids)
@@ -800,13 +808,17 @@ async def list_available_orders(
     """司机接单大厅：拉取当前可抢的实时单（published 状态）。
 
     WebSocket 推送是实时通道，司机进入大厅或刷新页面时需要主动拉取，
-    避免错过下单时不在线的订单。
+    避免错过下单时不在线的订单。返回结果按司机在个人中心勾选的业务过滤，
+    未设置业务偏好时返回全部订单。
     """
+    selected = selected_business_types(server, current_user.user_id)
     tasks = server.task_repo.find_by_status(TaskStatus.PUBLISHED)
     available = [
         _task_to_order_info(t, server).model_dump()
         for t in tasks
-        if t.domain_tag.value == "escort" and _order_type_of(t) == "REALTIME"
+        if t.domain_tag.value == "escort"
+        and _order_type_of(t) == "REALTIME"
+        and matches_business(selected, t.structured_fields.get("service_type"))
     ]
     # 新单在前
     available.sort(key=lambda x: x.get("created_at") or "", reverse=True)
@@ -818,10 +830,10 @@ async def list_services(
     server: UMCPServer = Depends(get_server),
     current_user: User = Depends(get_current_user),
 ) -> Envelope:
-    """服务目录：前端下单页按此渲染服务项与当前生效价目。
+    """服务目录：前端服务页/下单页按此渲染服务项与当前生效价目。
 
-    价目来自规则配置（escort.pricing.service_unit_prices），前端不再硬编码价格，
-    保证下单页展示金额与后端下单锁定、结算金额同源。
+    目录由后台「服务类型管理」维护（规则键 escort.service.catalog），
+    前端不再硬编码名称与价格，保证下单页展示金额与后端下单锁定、结算金额同源。
     """
     return ok(data=service_catalog(getattr(server, "rule_config", None)))
 

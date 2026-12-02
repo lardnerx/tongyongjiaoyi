@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/lib/auth-store";
 import { apiClient } from "@/lib/api-client";
 import AvatarUpload from "@/components/avatar-upload";
+import CoachBusinessPreferences from "@/components/coach-business-preferences";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -144,6 +145,9 @@ export default function ProfilePage() {
             </CardContent>
           </Card>
         )}
+
+        {/* 司机业务选择：决定抢单大厅展示哪些服务项目 */}
+        {activeRole === "supplier" && <CoachBusinessPreferences />}
 
         {/* 个人信息卡片 */}
         <Card>

@@ -3,201 +3,88 @@
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useAuthStore } from "@/lib/auth-store";
+import { useServiceCatalog } from "@/hooks/use-service-catalog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-interface ServiceItem {
-  key: string;
-  name: string;
-  description: string;
-  href: string | null;
-  tone: string;
-  icon: React.ReactNode;
-  /** 暂时隐藏的品类：保留定义与入口，仅不在列表中展示。 */
-  hidden?: boolean;
+const iconClass = "h-6 w-6";
+
+/** 服务卡片通用图标：车辆类用车辆养护图标，其余用工具图标。 */
+function ServiceIcon({ group }: { group: string }) {
+  if (group === "vehicle" || group === "escort") {
+    return (
+      <svg
+        className={iconClass}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M19 16h1.2a1 1 0 0 0 1-1.2l-.6-3a2 2 0 0 0-1.3-1.6l-1.5-.5-2-3a2 2 0 0 0-1.7-1H8.9a2 2 0 0 0-1.7 1l-2 3-1.5.5a2 2 0 0 0-1.3 1.6l-.6 3A1 1 0 0 0 2.8 16H4" />
+        <circle cx="7" cy="16.5" r="1.8" />
+        <circle cx="17" cy="16.5" r="1.8" />
+        <path d="M9 16.5h6" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      className={iconClass}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M14.7 6.3a4 4 0 0 0 5 5L21 21l-2-.5-9.5-9.5a4 4 0 0 1-5-5L6 4l1.5 1.5" />
+      <path d="M4 4l3 3" />
+    </svg>
+  );
 }
 
-const iconClass = "h-6 w-6";
+const TONES = [
+  "bg-amber-100 text-amber-700",
+  "bg-indigo-100 text-indigo-700",
+  "bg-emerald-100 text-emerald-700",
+  "bg-sky-100 text-sky-700",
+  "bg-rose-100 text-rose-700",
+  "bg-gray-100 text-gray-700",
+];
 
 export default function ServicesPage() {
   const router = useRouter();
   const { user, activeRole, logout } = useAuthStore();
+  const { data: catalog, isLoading } = useServiceCatalog();
 
-  const escortHref =
-    activeRole === "supplier" ? "/escort/coach" : "/escort/student/book-instant";
+  // 司机端不区分服务类型：所有入口都进接单大厅；客户按品类进入下单页
+  const serviceHref = (code: string) => {
+    if (activeRole === "supplier") return "/escort/coach";
+    if (code === "escort") return "/escort/student/book-instant";
+    return `/escort/student/service/${code}`;
+  };
   // 个人主页：学员个人页已取消，仅教练保留控制台入口
   const homeHref = "/dashboard";
 
-  const services: ServiceItem[] = [
+  // 陪驾为核心业务固定展示；其余服务按后台服务类型目录生成
+  const services = [
     {
-      key: "escort",
+      code: "escort",
+      group: "escort",
       name: "陪驾",
       description: "陪驾叫车或预约叫车，专业司机上门",
-      href: escortHref,
-      tone: "bg-primary/10 text-primary",
-      icon: (
-        <svg
-          className={iconClass}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M19 17h2l.4-2.6a2 2 0 0 0-1.4-2.3l-1.6-.5-2.1-3.1a2 2 0 0 0-1.7-.9H8.4a2 2 0 0 0-1.7.9L4.6 11.6l-1.6.5a2 2 0 0 0-1.4 2.3L2 17h2" />
-          <circle cx="7" cy="17" r="2" />
-          <circle cx="17" cy="17" r="2" />
-          <path d="M9 17h6" />
-        </svg>
-      ),
+      priceNote: "按车型与时长计价",
     },
-    {
-      key: "vehicle-care",
-      name: "车辆养护",
-      description: "漆面恢复、车面清洁、更换机油与滤芯、车机安装",
-      href: "/escort/student/vehicle-care",
-      tone: "bg-amber-100 text-amber-700",
-      icon: (
-        <svg
-          className={iconClass}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M19 16h1.2a1 1 0 0 0 1-1.2l-.6-3a2 2 0 0 0-1.3-1.6l-1.5-.5-2-3a2 2 0 0 0-1.7-1H8.9a2 2 0 0 0-1.7 1l-2 3-1.5.5a2 2 0 0 0-1.3 1.6l-.6 3A1 1 0 0 0 2.8 16H4" />
-          <circle cx="7" cy="16.5" r="1.8" />
-          <circle cx="17" cy="16.5" r="1.8" />
-          <path d="M9 16.5h6" />
-          <path d="M18 4l.8 2.2L21 7l-2.2.8L18 10l-.8-2.2L15 7l2.2-.8L18 4Z" />
-        </svg>
-      ),
-    },
-    {
-      key: "vehicle-agency",
-      name: "车业代理",
-      description: "代理年检、代理违章、代理保险",
-      href: "/escort/student/vehicle-agency",
-      tone: "bg-indigo-100 text-indigo-700",
-      icon: (
-        <svg
-          className={iconClass}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" />
-          <path d="M14 3v5h5" />
-          <path d="M9 13h6M9 17h4" />
-          <circle cx="16.5" cy="16.5" r="2.5" />
-        </svg>
-      ),
-    },
-    {
-      key: "emergency",
-      hidden: true,
-      name: "应急服务",
-      description: "补胎、搭电、充电，就近司机上门",
-      href: "/escort/student/emergency",
-      tone: "bg-orange-100 text-orange-700",
-      icon: (
-        <svg
-          className={iconClass}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <circle cx="9" cy="13" r="6" />
-          <circle cx="9" cy="13" r="2.2" />
-          <path d="M9 7V4M9 22v-3M3 13H1M17 13h-2" />
-          <path d="M18 3l-1.5 4h3L18 11" />
-        </svg>
-      ),
-    },
-    {
-      key: "repair",
-      hidden: true,
-      name: "及时维修",
-      description: "水管、电路、门锁等家庭急修",
-      href: "/escort/student/repair",
-      tone: "bg-blue-100 text-blue-700",
-      icon: (
-        <svg
-          className={iconClass}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M14.7 6.3a4 4 0 0 0 5 5L21 21l-2-.5-9.5-9.5a4 4 0 0 1-5-5L6 4l1.5 1.5" />
-          <path d="M4 4l3 3" />
-        </svg>
-      ),
-    },
-    {
-      key: "pet",
-      hidden: true,
-      name: "即时宠物",
-      description: "上门喂养、遛狗、宠物洗护",
-      href: "/escort/student/pet",
-      tone: "bg-green-100 text-green-700",
-      icon: (
-        <svg
-          className={iconClass}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <ellipse cx="6" cy="10" rx="2" ry="2.5" />
-          <ellipse cx="18" cy="10" rx="2" ry="2.5" />
-          <ellipse cx="9.5" cy="5.5" rx="1.8" ry="2.2" />
-          <ellipse cx="14.5" cy="5.5" rx="1.8" ry="2.2" />
-          <path d="M12 12c-2.5 0-4.5 2-4.5 4a3 3 0 0 0 4.5 2.6A3 3 0 0 0 16.5 16c0-2-2-4-4.5-4Z" />
-        </svg>
-      ),
-    },
-    {
-      key: "housekeeping",
-      hidden: true,
-      name: "即时家政",
-      description: "日常保洁、深度清洁、家电清洗",
-      href: "/escort/student/housekeeping",
-      tone: "bg-gray-100 text-gray-700",
-      icon: (
-        <svg
-          className={iconClass}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M15 3l6 6" />
-          <path d="M13 5l6 6-1.8 1.8a2 2 0 0 1-2.8 0l-3.2-3.2a2 2 0 0 1 0-2.8L13 5Z" />
-          <path d="M12 14l-8 7 1-4 7-8" />
-          <path d="M4 21h6" />
-        </svg>
-      ),
-    },
+    ...(catalog ?? []).map((item) => ({
+      code: item.code,
+      group: item.group,
+      name: item.name,
+      description: item.description,
+      priceNote: item.price_note,
+    })),
   ];
-
-  // 暂时只开放陪驾与车辆服务；其余品类保留在目录中，仅不展示入口
-  const visibleServices = services.filter((service) => !service.hidden);
 
   const handleLogout = async () => {
     logout();
@@ -239,16 +126,21 @@ export default function ServicesPage() {
           <div className="pointer-events-none absolute -right-10 -top-16 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
           <div className="pointer-events-none absolute -bottom-16 left-10 h-36 w-36 rounded-full bg-emerald-300/20 blur-2xl" />
           <p className="relative text-[11px] font-semibold uppercase tracking-[0.2em] text-white/70">
-            三类服务 · 就近响应
+            即时服务 · 就近响应
           </p>
           <h1 className="relative mt-2 text-2xl font-bold">{greeting}</h1>
           <p className="relative mt-1.5 text-sm text-white/80">
             下单即锁价，服务完成后再确认支付
           </p>
           <div className="relative mt-4 flex flex-wrap gap-2 text-[11px]">
-            <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1">陪驾</span>
-            <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1">车辆养护</span>
-            <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1">车业代理</span>
+            {services.slice(0, 4).map((service) => (
+              <span
+                key={service.code}
+                className="rounded-full border border-white/25 bg-white/10 px-3 py-1"
+              >
+                {service.name}
+              </span>
+            ))}
           </div>
         </section>
 
@@ -256,82 +148,59 @@ export default function ServicesPage() {
         <section className="space-y-3">
           <div className="flex items-end justify-between px-1">
             <h2 className="text-base font-semibold">选择服务</h2>
-            <span className="text-[11px] text-gray-400">共 {visibleServices.length} 项</span>
+            <span className="text-[11px] text-gray-400">
+              共 {services.length} 项
+            </span>
           </div>
 
+          {isLoading && (
+            <div className="surface px-4 py-6 text-center text-sm text-gray-400">
+              加载中...
+            </div>
+          )}
+
           <div className="grid gap-3 sm:grid-cols-2">
-            {visibleServices.map((service) => {
-              const available = service.href !== null;
-              const content = (
-                <>
-                  <div
-                    className={cn(
-                      "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl",
-                      available ? service.tone : "bg-gray-100 text-gray-400"
-                    )}
-                  >
-                    {service.icon}
-                  </div>
-                  <div className="min-w-0 flex-1 text-left">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={cn(
-                          "text-[15px] font-semibold",
-                          available ? "text-gray-900" : "text-gray-400"
-                        )}
-                      >
-                        {service.name}
-                      </span>
-                      {!available && <span className="chip">即将上线</span>}
-                    </div>
-                    <p
-                      className={cn(
-                        "mt-1 text-xs leading-5",
-                        available ? "text-gray-500" : "text-gray-400"
-                      )}
-                    >
-                      {service.description}
-                    </p>
-                  </div>
-                  {available && (
-                    <svg
-                      className="mt-1 h-4 w-4 shrink-0 text-gray-300 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-primary"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <polyline points="9 18 15 12 9 6" />
-                    </svg>
+            {services.map((service, index) => (
+              <button
+                key={service.code}
+                type="button"
+                onClick={() => router.push(serviceHref(service.code))}
+                className="surface surface-hover group flex items-start gap-4 p-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              >
+                <div
+                  className={cn(
+                    "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl",
+                    TONES[index % TONES.length]
                   )}
-                </>
-              );
-
-              if (!available) {
-                return (
-                  <div
-                    key={service.key}
-                    aria-disabled="true"
-                    className="surface flex cursor-not-allowed items-start gap-4 p-4 opacity-70"
-                  >
-                    {content}
-                  </div>
-                );
-              }
-
-              return (
-                <button
-                  key={service.key}
-                  type="button"
-                  onClick={() => router.push(service.href as string)}
-                  className="surface surface-hover group flex items-start gap-4 p-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                 >
-                  {content}
-                </button>
-              );
-            })}
+                  <ServiceIcon group={service.group} />
+                </div>
+                <div className="min-w-0 flex-1 text-left">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[15px] font-semibold text-gray-900">
+                      {service.name}
+                    </span>
+                    <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                      {service.priceNote}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs leading-5 text-gray-500">
+                    {service.description}
+                  </p>
+                </div>
+                <svg
+                  className="mt-1 h-4 w-4 shrink-0 text-gray-300 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-primary"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+            ))}
           </div>
         </section>
 

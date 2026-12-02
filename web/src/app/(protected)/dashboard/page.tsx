@@ -162,6 +162,19 @@ export default function DashboardPage() {
     ...(user?.roles?.includes("admin")
       ? [
           {
+            key: "admin-services",
+            title: "服务类型管理",
+            description: "服务项目、价格与上下架",
+            href: "/admin/services",
+            tone: "bg-primary/10 text-primary",
+            icon: (
+              <svg className={entryIconClass} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14.7 6.3a4 4 0 0 0 5 5L21 21l-2-.5-9.5-9.5a4 4 0 0 1-5-5L6 4l1.5 1.5" />
+                <path d="M4 4l3 3" />
+              </svg>
+            ),
+          },
+          {
             key: "admin",
             title: "规则配置",
             description: "价目、佣金与取消策略",
