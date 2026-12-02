@@ -13,6 +13,8 @@ interface ServiceItem {
   href: string | null;
   tone: string;
   icon: React.ReactNode;
+  /** 暂时隐藏的品类：保留定义与入口，仅不在列表中展示。 */
+  hidden?: boolean;
 }
 
 const iconClass = "h-6 w-6";
@@ -51,7 +53,55 @@ export default function ServicesPage() {
       ),
     },
     {
+      key: "vehicle-care",
+      name: "车辆养护",
+      description: "漆面恢复、车面清洁、更换机油与滤芯、车机安装",
+      href: "/escort/student/vehicle-care",
+      tone: "bg-amber-100 text-amber-700",
+      icon: (
+        <svg
+          className={iconClass}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M19 16h1.2a1 1 0 0 0 1-1.2l-.6-3a2 2 0 0 0-1.3-1.6l-1.5-.5-2-3a2 2 0 0 0-1.7-1H8.9a2 2 0 0 0-1.7 1l-2 3-1.5.5a2 2 0 0 0-1.3 1.6l-.6 3A1 1 0 0 0 2.8 16H4" />
+          <circle cx="7" cy="16.5" r="1.8" />
+          <circle cx="17" cy="16.5" r="1.8" />
+          <path d="M9 16.5h6" />
+          <path d="M18 4l.8 2.2L21 7l-2.2.8L18 10l-.8-2.2L15 7l2.2-.8L18 4Z" />
+        </svg>
+      ),
+    },
+    {
+      key: "vehicle-agency",
+      name: "车业代理",
+      description: "代理年检、代理违章、代理保险",
+      href: "/escort/student/vehicle-agency",
+      tone: "bg-indigo-100 text-indigo-700",
+      icon: (
+        <svg
+          className={iconClass}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" />
+          <path d="M14 3v5h5" />
+          <path d="M9 13h6M9 17h4" />
+          <circle cx="16.5" cy="16.5" r="2.5" />
+        </svg>
+      ),
+    },
+    {
       key: "emergency",
+      hidden: true,
       name: "应急服务",
       description: "补胎、搭电、充电，就近司机上门",
       href: "/escort/student/emergency",
@@ -75,6 +125,7 @@ export default function ServicesPage() {
     },
     {
       key: "repair",
+      hidden: true,
       name: "及时维修",
       description: "水管、电路、门锁等家庭急修",
       href: "/escort/student/repair",
@@ -96,6 +147,7 @@ export default function ServicesPage() {
     },
     {
       key: "pet",
+      hidden: true,
       name: "即时宠物",
       description: "上门喂养、遛狗、宠物洗护",
       href: "/escort/student/pet",
@@ -120,6 +172,7 @@ export default function ServicesPage() {
     },
     {
       key: "housekeeping",
+      hidden: true,
       name: "即时家政",
       description: "日常保洁、深度清洁、家电清洗",
       href: "/escort/student/housekeeping",
@@ -142,6 +195,9 @@ export default function ServicesPage() {
       ),
     },
   ];
+
+  // 暂时只开放陪驾与车辆服务；其余品类保留在目录中，仅不展示入口
+  const visibleServices = services.filter((service) => !service.hidden);
 
   const handleLogout = async () => {
     logout();
@@ -183,7 +239,7 @@ export default function ServicesPage() {
           <div className="pointer-events-none absolute -right-10 -top-16 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
           <div className="pointer-events-none absolute -bottom-16 left-10 h-36 w-36 rounded-full bg-emerald-300/20 blur-2xl" />
           <p className="relative text-[11px] font-semibold uppercase tracking-[0.2em] text-white/70">
-            五类服务 · 就近响应
+            三类服务 · 就近响应
           </p>
           <h1 className="relative mt-2 text-2xl font-bold">{greeting}</h1>
           <p className="relative mt-1.5 text-sm text-white/80">
@@ -191,8 +247,8 @@ export default function ServicesPage() {
           </p>
           <div className="relative mt-4 flex flex-wrap gap-2 text-[11px]">
             <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1">陪驾</span>
-            <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1">应急</span>
-            <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1">上门服务</span>
+            <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1">车辆养护</span>
+            <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1">车业代理</span>
           </div>
         </section>
 
@@ -200,11 +256,11 @@ export default function ServicesPage() {
         <section className="space-y-3">
           <div className="flex items-end justify-between px-1">
             <h2 className="text-base font-semibold">选择服务</h2>
-            <span className="text-[11px] text-gray-400">共 {services.length} 项</span>
+            <span className="text-[11px] text-gray-400">共 {visibleServices.length} 项</span>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            {services.map((service) => {
+            {visibleServices.map((service) => {
               const available = service.href !== null;
               const content = (
                 <>

@@ -257,7 +257,7 @@ export default function DashboardPage() {
           <p className="relative mt-4 text-xs text-white/70">
             {activeRole === "supplier"
               ? "保持在线，接单大厅会实时推送附近订单"
-              : "五类服务，就近响应；下单即锁价"}
+              : "陪驾与车辆服务，就近响应；下单即锁价"}
           </p>
         </section>
 

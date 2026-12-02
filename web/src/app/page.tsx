@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 export const metadata: Metadata = {
   title: "即时百分百 · 城市即时服务",
   description:
-    "陪驾、道路应急、上门维修、宠物照护、家政保洁，一个入口就近派单。写下需求，附近合格服务者马上接单，服务完成后再确认支付。",
+    "陪驾、车辆养护、车业代理，一个入口就近派单。写下需求，附近合格服务者马上接单，服务完成后再确认支付。",
 };
 
 const NAV_ITEMS = [
@@ -18,7 +18,16 @@ const NAV_ITEMS = [
   { href: "#developer", label: "开发者" },
 ];
 
-const SERVICES = [
+interface HomeService {
+  name: string;
+  tag: string;
+  desc: string;
+  icon: string;
+  /** 暂时隐藏的品类：保留定义与入口，仅不在页面上展示。 */
+  hidden?: boolean;
+}
+
+const SERVICES: HomeService[] = [
   {
     name: "陪驾",
     tag: "实时 / 预约",
@@ -26,30 +35,49 @@ const SERVICES = [
     icon: "wheel",
   },
   {
+    name: "车辆养护",
+    tag: "漆面 · 清洁 · 机油 · 滤芯 · 车机",
+    desc: "漆面恢复、车面清洁、更换机油与滤芯、车机安装，技师带着工具上门处理。",
+    icon: "car",
+  },
+  {
+    name: "车业代理",
+    tag: "年检 · 违章 · 保险",
+    desc: "代理年检、代理违章处理、代理保险，跑腿与流程上的事交给熟悉的人。",
+    icon: "doc",
+  },
+  {
     name: "道路应急",
+    hidden: true,
     tag: "补胎 · 搭电 · 充电",
     desc: "路边抛锚不用挪车，附近有道路救援资质的师傅接单赶到。",
     icon: "bolt",
   },
   {
     name: "上门维修",
+    hidden: true,
     tag: "水电 · 门锁",
     desc: "漏水、跳闸、门锁卡死，维修师傅带着工具直接上门处理。",
     icon: "wrench",
   },
   {
     name: "宠物照护",
+    hidden: true,
     tag: "遛狗 · 喂养 · 洗护",
     desc: "临时加班或出差，毛孩子的喂食、遛弯与清洁有人接手。",
     icon: "paw",
   },
   {
     name: "家政保洁",
+    hidden: true,
     tag: "日常 · 深度 · 家电",
     desc: "来客前、搬家后、换季大扫除，按小时约人上门。",
     icon: "sparkle",
   },
 ];
+
+// 暂时只开放陪驾与车辆服务；其余品类保留定义，仅不在页面上展示
+const VISIBLE_SERVICES = SERVICES.filter((service) => !service.hidden);
 
 const FLOW = [
   { title: "写下需求", desc: "选服务、定位置、补一句备注，附近的服务者立刻收到。" },
@@ -68,13 +96,13 @@ const SPEED_CARDS = [
     desc: "陪驾实时单 30 秒、上门服务单 60 秒触发扩圈；到点仍无人接单则自动结束，不占用你的时间。",
   },
   {
-    title: "五类服务，同一套履约节奏",
+    title: "三类服务，同一套履约节奏",
     desc: "接单、签到、计时、签退、支付的流程完全一致，换品类不需要重新适应。",
   },
 ];
 
 const TRUST_ITEMS = [
-  { title: "按品类资质准入", desc: "教练、道路救援、维修、宠物、家政分别校验，资质不符不会进入可抢范围。" },
+  { title: "按品类资质准入", desc: "教练、车辆养护、车业代理分别校验，资质不符不会进入可抢范围。" },
   { title: "信任分门槛", desc: "服务完成后双方互评，评价沉淀为信任分，低分服务者无法通过抢单准入。" },
   { title: "金额下单确定", desc: "订单在下单时即固定，后续调整只影响新订单，服务完成后按订单确认支付。" },
   { title: "全程留痕可追溯", desc: "订单号、签到签退时间、服务时长与支付结果均留档，沟通时直接报订单号即可。" },
@@ -123,6 +151,25 @@ function ServiceIcon({ type }: { type: string }) {
         <circle cx="12" cy="6" r="2" />
         <circle cx="17" cy="8" r="2" />
         <path d="M12 11c3 0 5 2 5 4.5S14.5 20 12 20s-5-2-5-4.5S9 11 12 11Z" />
+      </svg>
+    );
+  }
+  if (type === "car") {
+    return (
+      <svg {...common}>
+        <path d="M19 16h1.2a1 1 0 0 0 1-1.2l-.6-3a2 2 0 0 0-1.3-1.6l-1.5-.5-2-3a2 2 0 0 0-1.7-1H8.9a2 2 0 0 0-1.7 1l-2 3-1.5.5a2 2 0 0 0-1.3 1.6l-.6 3A1 1 0 0 0 2.8 16H4" />
+        <circle cx="7" cy="16.5" r="1.8" />
+        <circle cx="17" cy="16.5" r="1.8" />
+        <path d="M9 16.5h6" />
+      </svg>
+    );
+  }
+  if (type === "doc") {
+    return (
+      <svg {...common}>
+        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" />
+        <path d="M14 3v5h5" />
+        <path d="M9 13h6M9 17h4" />
       </svg>
     );
   }
@@ -197,7 +244,7 @@ export default function HomePage() {
                 <span className="text-primary">现在的服务。</span>
               </h1>
               <p className="mt-5 max-w-xl text-base leading-8 text-muted-foreground">
-                陪驾、道路应急、上门维修、宠物照护、家政保洁，五类服务汇入同一个抢单大厅。
+                陪驾、车辆养护、车业代理，三类服务汇入同一个接单大厅。
                 写下需求，附近有资质的人马上接单；签到计时、服务签退、确认支付，全流程在线留痕。
               </p>
 
@@ -212,7 +259,7 @@ export default function HomePage() {
 
               <div className="mt-8 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
                 {[
-                  { k: "5 类", v: "城市服务" },
+                  { k: "3 类", v: "城市服务" },
                   { k: "30 / 60 秒", v: "无人接单自动扩圈" },
                   { k: "实时 + 预约", v: "两种响应方式" },
                   { k: "全程留痕", v: "订单可追溯" },
@@ -302,7 +349,7 @@ export default function HomePage() {
               </p>
               <ul className="mt-6 space-y-3 text-sm">
                 {[
-                  "五类服务一个入口：出行、路边故障、家里急修、宠物与保洁",
+                  "三类服务一个入口：出行、车辆养护、车业代办",
                   "自动定位当前位置，也可在地图上拖动选点",
                   "司机接单前可免费取消",
                   "服务完成后再确认支付，评价直接沉淀为信任分",
@@ -327,13 +374,13 @@ export default function HomePage() {
                   已接单
                 </span>
               </div>
-              <h3 className="mt-3 text-lg font-semibold">上门维修 · 水管漏水</h3>
-              <p className="mt-1 text-xs text-muted-foreground">南山区科技园 · 备注：厨房水槽下方</p>
+              <h3 className="mt-3 text-lg font-semibold">车辆养护 · 更换机油</h3>
+              <p className="mt-1 text-xs text-muted-foreground">南山区科技园 · 备注：车停在地面停车场 A 区</p>
 
               <div className="mt-5 space-y-4 border-l border-dashed border-border pl-4">
                 {[
-                  { title: "需求已发布", desc: "正在通知附近有维修资质的师傅", active: true },
-                  { title: "师傅已接单", desc: "距离你 1.2 公里，正在赶来的路上", active: true },
+                  { title: "需求已发布", desc: "正在通知附近有养护资质的技师", active: true },
+                  { title: "技师已接单", desc: "距离你 1.2 公里，正在赶来的路上", active: true },
                   { title: "到达签到", desc: "开始计时，服务过程全程留痕", active: false },
                   { title: "确认支付", desc: "服务完成后由你确认并支付", active: false },
                 ].map((node) => (
@@ -369,8 +416,8 @@ export default function HomePage() {
                 </span>
               </div>
               {[
-                { name: "应急 · 搭电", meta: "距我 0.8 公里 · 已认证道路救援" },
-                { name: "即时家政 · 2 小时", meta: "距我 2.4 公里 · 今天 15:00" },
+                { name: "车辆养护 · 更换机油", meta: "距我 0.8 公里 · 已认证车辆养护" },
+                { name: "车业代理 · 代理年检", meta: "距我 2.4 公里 · 明天到期" },
                 { name: "陪驾 · 实时", meta: "距我 3.1 公里 · 经济型" },
               ].map((order) => (
                 <div key={order.name} className="mt-3 rounded-xl border border-border/70 bg-background px-3 py-3">
@@ -389,15 +436,15 @@ export default function HomePage() {
             <div className="order-1 lg:order-2">
               <p className="eyebrow">给司机</p>
               <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-                一个大厅，接五类订单
+                一个大厅，接三类订单
               </h2>
               <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                只会开车，可以接陪驾；有救援、维修、宠物或家政资质，就能看到对应品类的订单。
+                只会开车，可以接陪驾；有车辆养护或车业代理资质，就能看到对应品类的订单。
                 品类越多，空驶越少，收入来源也越稳。
               </p>
               <ul className="mt-6 space-y-3 text-sm">
                 {[
-                  "按资质开通品类：教练、道路救援、维修、宠物、家政分别校验",
+                  "按资质开通品类：教练、车辆养护、车业代理分别校验",
                   "新单弹窗、提示音与语音播报，忙时也不漏单",
                   "列表与地图双视图，先看距离再决定接不接",
                   "收入清单逐单可查，金额与分账结果回写订单",
@@ -422,14 +469,14 @@ export default function HomePage() {
         <section className="mx-auto w-full max-w-6xl px-5 py-14 lg:py-20">
           <div className="max-w-2xl">
             <p className="eyebrow">服务矩阵</p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">五类服务，一个入口</h2>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">三类服务，一个入口</h2>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">
               品类不同，履约方式不同；抢单、签到、计时、结算的体验一致。
             </p>
           </div>
 
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {SERVICES.map((service) => (
+            {VISIBLE_SERVICES.map((service) => (
               <div key={service.name} className="surface surface-hover flex flex-col p-5">
                 <div className="flex items-center gap-3">
                   <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -487,7 +534,7 @@ export default function HomePage() {
                   而是城市即时服务的履约层
                 </h2>
                 <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                  陪驾验证密度与信任，应急与上门服务放大使用频次。任务、资源、交易、信任、治理五类对象跨品类复用，
+                  陪驾验证密度与信任，车辆养护与车业代理拉高复购。任务、资源、交易、信任、治理五类对象跨品类复用，
                   新增品类是配置工作，不是重写系统。
                 </p>
                 <p className="mt-4 text-sm leading-7 text-muted-foreground">
@@ -589,7 +636,7 @@ export default function HomePage() {
             />
             <h2 className="relative mt-5 text-2xl font-bold sm:text-3xl">现在需要，就现在出发</h2>
             <p className="relative mx-auto mt-3 max-w-xl text-sm leading-7 text-white/80">
-              五类城市服务，一个入口。写下需求，附近有资质的人马上接单。
+              三类城市服务，一个入口。写下需求，附近有资质的人马上接单。
             </p>
             <div className="relative mt-7 flex justify-center">
               <Button asChild size="lg" className="bg-white text-primary hover:bg-white/90">

@@ -111,3 +111,5 @@ web/public/brand/duck-hero.jpg
 web/public/brand/duck-logo.jpg
 web/src/app/icon.jpg
 web/src/app/page.tsx
+web/src/app/(protected)/escort/student/vehicle-agency/page.tsx
+web/src/app/(protected)/escort/student/vehicle-care/page.tsx

@@ -76,7 +76,8 @@ class CreateOrderRequest(BaseModel):
     title: str | None = None
     description: str | None = None
     remark: str | None = None
-    # 应急/上门服务单：补胎/搭电（数量为次）、充电（数量为分钟）、家政（数量为小时）
+    # 应急/上门/车辆服务单：补胎/搭电（数量为次）、充电（数量为分钟）、家政（数量为小时）、
+    # 车辆养护/车业代理（数量为次）
     service_type: str | None = None
     service_item: str | None = None
     service_quantity: float | None = None
@@ -252,7 +253,8 @@ def _quote_deal(server: Any, task: Any, deal: Any) -> None:
 # 迁移策略（保证历史教练不被一次性拦死）：
 # 1. 平台尚未采集任何准入数据（无资源、无凭证声明、无评价）→ 放行并告警；
 # 2. 已声明资质但缺少该订单所需资质 → 拒绝（陪驾要求 coach_license，
-#    服务单按品类要求 roadside_assistance / maintenance / pet_care / housekeeping）；
+#    服务单按品类要求 roadside_assistance / maintenance / pet_care / housekeeping /
+#    vehicle_care / vehicle_agency）；
 # 3. 有档案但尚无评价 → 只校验资质，信任分从宽（否则新教练永远接不到
 #    第一单，也就无法积累评价）；
 # 4. 有评价 → 完整走 server.rule_engine（plugin.json 的
@@ -266,7 +268,7 @@ _ADMISSION_TRUST_FLOOR = 4.0
 def _required_credentials(task: Any) -> tuple[str, ...]:
     """订单所需资质：优先取订单对象上的固化值，历史订单按品类回退。
 
-    - 服务单（补胎/充电/维修/宠物/家政）按服务目录的 required_credentials；
+    - 服务单（补胎/充电/维修/宠物/家政/车辆养护/车业代理）按服务目录的 required_credentials；
     - 陪驾单要求教练资质 coach_license。
     """
     stored = task.structured_fields.get("required_credentials")

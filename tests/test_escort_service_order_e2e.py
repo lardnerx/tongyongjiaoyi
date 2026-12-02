@@ -202,6 +202,8 @@ def test_service_order_full_chain_settles_locked_amount(client_and_server):
         ("charge", 30, 90.0),  # 3 元/10 分钟 × 30 分钟
         ("housekeeping", 2, 100.0),  # 50 元/小时 × 2 小时
         ("repair", None, 80.0),  # 80 元/次
+        ("vehicle_care", None, 120.0),  # 120 元/次
+        ("vehicle_agency", None, 100.0),  # 100 元/次
     ],
 )
 def test_service_order_amounts_by_quantity_mode(
@@ -219,6 +221,8 @@ def test_service_order_amounts_by_quantity_mode(
         "charge": "roadside_assistance",
         "housekeeping": "housekeeping",
         "repair": "maintenance",
+        "vehicle_care": "vehicle_care",
+        "vehicle_agency": "vehicle_agency",
     }[service_type]
     _register_coach(server, "coach_1", credential)
     _advance_to_completed(client, server, order["task_id"], "coach_1")

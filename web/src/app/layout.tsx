@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     template: "%s · 即时百分百",
   },
   description:
-    "即时百分百城市即时服务平台，提供陪驾、道路救援、上门维修、宠物照护与家政保洁的抢单匹配、履约与在线支付。",
+    "即时百分百城市即时服务平台，提供陪驾、车辆养护与车业代理的抢单匹配、履约与在线支付。",
 };
 
 export const viewport = {

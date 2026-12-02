@@ -6,7 +6,7 @@ import { apiClient } from "@/lib/api-client";
 /** 后端服务目录项（名称/价目/可选项均以此为准）。 */
 export interface ServiceOfferingInfo {
   code: string;
-  /** emergency=应急服务，home=上门服务。 */
+  /** emergency=应急服务，home=上门服务，vehicle=车辆服务。 */
   group: string;
   name: string;
   unit: string;

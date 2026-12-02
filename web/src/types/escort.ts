@@ -61,7 +61,7 @@ export function formatEstimate(
  * 前端不再维护价目常量，避免与结算金额不一致。
  */
 
-/** 是否为服务单（应急/上门服务）。 */
+/** 是否为服务单（应急/上门/车辆服务）。 */
 export function isServiceOrder(
   order: { service_type?: string | null } | null | undefined
 ): boolean {
@@ -77,7 +77,7 @@ export function serviceUnitOf(order: {
   return "次";
 }
 
-/** 服务规格文案：补胎 · 1 次 / 充电 · 30 分钟 / 家政 · 日常保洁 · 2 小时。 */
+/** 服务规格文案：补胎 · 1 次 / 充电 · 30 分钟 / 车辆养护 · 更换机油 · 1 次。 */
 export function formatServiceSpec(order: {
   service_type?: string | null;
   service_name?: string | null;

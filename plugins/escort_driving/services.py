@@ -17,7 +17,7 @@ class ServiceOffering:
     """单个服务品类的定义。"""
 
     code: str
-    group: str  # emergency=应急服务，home=上门服务
+    group: str  # emergency=应急服务，home=上门服务，vehicle=车辆服务
     name: str
     unit: str  # 次 / 分钟 / 小时
     default_price: float
@@ -105,6 +105,28 @@ SERVICE_OFFERINGS: tuple[ServiceOffering, ...] = (
         item_options=("日常保洁", "深度清洁", "家电清洗"),
         required_credentials=("housekeeping",),
     ),
+    ServiceOffering(
+        code="vehicle_care",
+        group="vehicle",
+        name="车辆养护",
+        unit="次",
+        default_price=120.0,
+        description="漆面恢复、车面清洁、更换机油与滤芯、车机安装",
+        item_label="养护项目",
+        item_options=("漆面恢复", "车面清洁", "更换机油", "更换滤芯", "车机安装"),
+        required_credentials=("vehicle_care",),
+    ),
+    ServiceOffering(
+        code="vehicle_agency",
+        group="vehicle",
+        name="车业代理",
+        unit="次",
+        default_price=100.0,
+        description="代理年检、代理违章处理、代理保险",
+        item_label="代理项目",
+        item_options=("代理年检", "代理违章", "代理保险"),
+        required_credentials=("vehicle_agency",),
+    ),
 )
 
 SERVICE_NAMES: dict[str, str] = {item.code: item.name for item in SERVICE_OFFERINGS}
@@ -119,6 +141,8 @@ CREDENTIAL_LABELS: dict[str, str] = {
     "maintenance": "维修资质",
     "pet_care": "宠物服务资质",
     "housekeeping": "家政服务资质",
+    "vehicle_care": "车辆养护资质",
+    "vehicle_agency": "车业代理资质",
 }
 
 
