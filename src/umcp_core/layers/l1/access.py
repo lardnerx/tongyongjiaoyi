@@ -7,6 +7,7 @@ import os
 import threading
 import time
 from abc import ABC, abstractmethod
+from datetime import datetime, timezone
 from typing import Any
 
 from umcp_core.core.base import User
@@ -125,7 +126,11 @@ class PhoneAuthProvider(AuthProvider):
                 return cred.type == "phone" and cred.token == phone
 
         display_name = name or phone
-        metadata: dict[str, Any] = {"phone": phone}
+        metadata: dict[str, Any] = {
+            "phone": phone,
+            # 注册时间：后台用户管理展示（历史用户可能缺失）
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
         if password:
             metadata["password_hash"] = hash_password(password)
         user = _PhoneUser(name=display_name, metadata=metadata)
@@ -167,6 +172,12 @@ class PhoneAuthProvider(AuthProvider):
         """从缓存读取用户（线程安全）。"""
         with self._cache_lock:
             return self._users.get(phone)
+
+    def invalidate(self, phone: str) -> None:
+        """清除指定手机号的用户缓存（后台禁用/重置密码后立即生效）。"""
+        with self._cache_lock:
+            self._users.pop(phone, None)
+            self._cache_timestamps.pop(phone, None)
 
     def authenticate(self, credential: Credential) -> User:
         if credential.type != "phone":
@@ -217,7 +228,10 @@ class PhoneAuthProvider(AuthProvider):
         """验证用户密码，如果用户设置了密码但未提供或错误则抛出异常。
 
         严格模式下，未设置密码的账号一律拒绝登录（避免任意密码通过）。
+        已被后台禁用的账号直接拒绝登录。
         """
+        if user.metadata.get("disabled"):
+            raise ValueError("账号已被禁用，请联系管理员")
         pwd_hash = user.metadata.get("password_hash", "")
         if pwd_hash:
             if not password:

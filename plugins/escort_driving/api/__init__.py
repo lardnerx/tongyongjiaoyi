@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+from .admin_orders import router as admin_orders_router
 from .admin_services import router as admin_services_router
 from .coaches import router as coaches_router
 from .deals import router as escort_deals_router
@@ -23,11 +24,13 @@ ROUTERS = (
     escort_payments_router,
     escort_deals_router,
     admin_services_router,
+    admin_orders_router,
     preferences_router,
 )
 
 __all__ = [
     "ROUTERS",
+    "admin_orders_router",
     "admin_services_router",
     "coaches_router",
     "escort_deals_router",

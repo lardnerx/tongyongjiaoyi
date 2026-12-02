@@ -162,6 +162,35 @@ export default function DashboardPage() {
     ...(user?.roles?.includes("admin")
       ? [
           {
+            key: "admin-orders",
+            title: "订单管理",
+            description: "全部订单、筛选与强制取消",
+            href: "/admin/orders",
+            tone: "bg-amber-100 text-amber-700",
+            icon: (
+              <svg className={entryIconClass} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+                <rect x="9" y="3" width="6" height="4" rx="1" />
+                <path d="M9 12h6M9 16h4" />
+              </svg>
+            ),
+          },
+          {
+            key: "admin-users",
+            title: "用户管理",
+            description: "账号状态与密码管理",
+            href: "/admin/users",
+            tone: "bg-sky-100 text-sky-700",
+            icon: (
+              <svg className={entryIconClass} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="9" cy="8" r="3.2" />
+                <path d="M3 20c0-3 3-5 6-5s6 2 6 5" />
+                <circle cx="17" cy="9" r="2.2" />
+                <path d="M15.5 15.2c2.8.2 5 2.1 5 4.8" />
+              </svg>
+            ),
+          },
+          {
             key: "admin-services",
             title: "服务类型管理",
             description: "服务项目、价格与上下架",

@@ -1,6 +1,7 @@
 """路由聚合。"""
 
 from umcp_core.transport.routers.admin.rules import router as admin_rules_router
+from umcp_core.transport.routers.admin.users import router as admin_users_router
 from umcp_core.transport.routers.auth import router as auth_router
 from umcp_core.transport.routers.deals import router as deals_router
 from umcp_core.transport.routers.events import router as events_router
@@ -26,6 +27,8 @@ def register_routers(app) -> None:
     app.include_router(events_router, prefix="/api/v1/events")
     # 管理员规则配置 router（prefix 已内置于 router）
     app.include_router(admin_rules_router)
+    # 管理员用户管理 router（prefix 已内置于 router）
+    app.include_router(admin_users_router)
     # 好友社交 router（prefix 已内置于 router）
     app.include_router(friends_router)
     # LBS 位置服务 router（prefix 已内置于 router）

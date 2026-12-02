@@ -123,6 +123,11 @@ class UserRepository(ABC):
         ...
 
     @abstractmethod
+    def list_all(self) -> list[User]:
+        """返回所有用户（后台用户管理使用，过滤与分页由 router 层负责）。"""
+        ...
+
+    @abstractmethod
     def update_password(self, user_id: str, password_hash: str) -> None:
         """更新用户密码哈希。"""
         ...

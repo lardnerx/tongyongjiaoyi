@@ -119,3 +119,10 @@ plugins/escort_driving/preferences.py
 web/src/app/(protected)/admin/services/page.tsx
 web/src/app/(protected)/escort/student/service/[code]/page.tsx
 web/src/components/coach-business-preferences.tsx
+plugins/escort_driving/api/admin_orders.py
+src/umcp_core/repositories/in_memory.py
+src/umcp_core/repositories/interfaces.py
+src/umcp_core/repositories/postgres/user_repo.py
+src/umcp_core/transport/routers/admin/users.py
+web/src/app/(protected)/admin/orders/page.tsx
+web/src/app/(protected)/admin/users/page.tsx

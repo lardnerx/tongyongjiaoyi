@@ -59,6 +59,12 @@ class PostgresUserRepository(UserRepository):
             model = session.execute(stmt).scalars().first()
             return user_from_orm(model) if model else None
 
+    def list_all(self) -> list[User]:
+        with self._session() as session:
+            stmt = select(UserModel).order_by(UserModel.created_at.desc())
+            models = session.execute(stmt).scalars().all()
+            return [user_from_orm(model) for model in models]
+
     def update_password(self, user_id: str, password_hash: str) -> None:
         with self._session() as session:
             stmt = select(UserModel).where(UserModel.user_id == user_id)

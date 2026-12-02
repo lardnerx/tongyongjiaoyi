@@ -159,6 +159,10 @@ class InMemoryUserRepository(UserRepository):
         with self._lock:
             return self._by_phone.get(phone)
 
+    def list_all(self) -> list[User]:
+        with self._lock:
+            return list(self._users.values())
+
     def update_password(self, user_id: str, password_hash: str) -> None:
         with self._lock:
             user = self._users.get(user_id)
