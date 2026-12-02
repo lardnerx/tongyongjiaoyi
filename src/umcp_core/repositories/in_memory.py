@@ -140,6 +140,13 @@ class InMemoryUserRepository(UserRepository):
     def save(self, user: User) -> User:
         with self._lock:
             self._users[user.user_id] = user
+            # 昵称/手机号变更时清理旧索引，避免用旧手机号仍能登录
+            for key, value in list(self._by_name.items()):
+                if value.user_id == user.user_id:
+                    self._by_name.pop(key, None)
+            for key, value in list(self._by_phone.items()):
+                if value.user_id == user.user_id:
+                    self._by_phone.pop(key, None)
             if user.name:
                 self._by_name[user.name] = user
             phone = user.metadata.get("phone", "")

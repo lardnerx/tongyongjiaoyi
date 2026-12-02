@@ -74,6 +74,11 @@ def main() -> None:
     else:
         server.use_in_memory_repositories()
 
+    # 初始管理员账号引导（UMCP_ADMIN_PHONE / UMCP_ADMIN_PASSWORD）
+    from umcp_core.transport.admin_bootstrap import ensure_admin_from_config
+
+    ensure_admin_from_config(server, config)
+
     # 传入支付网关配置 + 短信通知配置
     # 注意：必须在加载插件之前赋值，插件 register_plugin 会立即读取该配置
     payment_gw_config: dict[str, str] = {}

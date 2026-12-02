@@ -126,3 +126,5 @@ src/umcp_core/repositories/postgres/user_repo.py
 src/umcp_core/transport/routers/admin/users.py
 web/src/app/(protected)/admin/orders/page.tsx
 web/src/app/(protected)/admin/users/page.tsx
+src/umcp_core/transport/admin_bootstrap.py
+web/src/app/(protected)/admin/account/page.tsx

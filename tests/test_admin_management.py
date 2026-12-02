@@ -13,6 +13,8 @@ def client_and_server():
 
     server = UMCPServer()
     server.use_in_memory_repositories()
+    # 与生产一致：严格认证，未注册手机号不能自动建号
+    server.auth_provider.strict_auth = True
     server.load_plugin("escort_driving")
     app = create_app(server, TransportConfig(jwt_secret="test-secret"))
     with TestClient(app) as client:
@@ -241,4 +243,70 @@ def test_admin_orders_requires_admin(client_and_server):
     assert (
         client.get("/api/v1/admin/escort/orders", headers=_headers("u1")).status_code
         == 403
+    )
+
+
+# ---------- 管理员账号 ----------
+
+
+def test_seed_admin_account_and_login(client_and_server):
+    """环境变量引导的管理员可登录，且 JWT 中带 admin 角色。"""
+    client, server = client_and_server
+    from umcp_core.transport.admin_bootstrap import ensure_admin_account
+
+    assert ensure_admin_account(server, "13900000001", "admin1234", "平台管理员")
+    # 幂等：重复调用不重置密码
+    assert ensure_admin_account(server, "13900000001", "otherpass", "平台管理员") is False
+
+    user = server.user_repo.find_by_phone("13900000001")
+    assert user is not None and "admin" in user.roles
+
+    resp = _login(client, "13900000001", "admin1234")
+    assert resp.status_code == 200, resp.text
+    token = resp.json()["data"]["access_token"]
+    me = client.get(
+        "/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"}
+    )
+    assert me.status_code == 200
+    assert "admin" in me.json()["data"]["roles"]
+
+
+def test_admin_update_own_account(client_and_server):
+    """管理员可修改昵称、登录手机号与密码，修改后需用新凭据登录。"""
+    client, server = client_and_server
+    from umcp_core.transport.admin_bootstrap import ensure_admin_account
+
+    ensure_admin_account(server, "13900000002", "admin1234", "管理员")
+    user = server.user_repo.find_by_phone("13900000002")
+    headers = _headers(user.user_id, roles=["admin"])
+
+    # 当前密码错误
+    bad = client.put(
+        "/api/v1/admin/account",
+        json={"current_password": "wrongpass", "name": "新昵称"},
+        headers=headers,
+    )
+    assert bad.status_code == 422
+
+    # 修改昵称、手机号与密码
+    resp = client.put(
+        "/api/v1/admin/account",
+        json={
+            "name": "新管理员",
+            "phone": "13900000003",
+            "current_password": "admin1234",
+            "new_password": "newadmin1",
+        },
+        headers=headers,
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["data"]["name"] == "新管理员"
+    assert resp.json()["data"]["phone"] == "13900000003"
+
+    assert _login(client, "13900000002", "admin1234").status_code == 401
+    assert _login(client, "13900000003", "newadmin1").status_code == 200
+
+    # 非管理员不可访问账号接口
+    assert (
+        client.get("/api/v1/admin/account", headers=_headers("u1")).status_code == 403
     )

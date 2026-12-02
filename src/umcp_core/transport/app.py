@@ -64,6 +64,10 @@ def create_app(server: UMCPServer, config: TransportConfig) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         # startup
+        # 初始管理员账号引导（兼容 uvicorn 工厂启动方式）
+        from umcp_core.transport.admin_bootstrap import ensure_admin_from_config
+
+        ensure_admin_from_config(server, config)
         loop = asyncio.get_event_loop()
         ws_bridge_ref["loop"] = loop
         bridge = make_ws_event_bridge(ws_manager, loop)

@@ -1,6 +1,7 @@
 """管理员用户管理 router（列表、搜索、禁用/启用、重置密码）。"""
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 from typing import Any
 
@@ -8,13 +9,20 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
 from umcp_core.core.base import User
-from umcp_core.layers.l1.access import hash_password
+from umcp_core.layers.l1.access import hash_password, verify_password
 from umcp_core.server import UMCPServer
 from umcp_core.transport.deps import get_server, require_admin
-from umcp_core.transport.errors import IllegalStateError, NotFoundError
+from umcp_core.transport.errors import (
+    IllegalStateError,
+    NotFoundError,
+    ValidationError,
+)
 from umcp_core.transport.schemas import Envelope, ok
 
 router = APIRouter(prefix="/api/v1/admin", tags=["admin-users"])
+
+# 中国大陆手机号：后台管理员登录用户名即手机号
+_CN_MOBILE_PATTERN = re.compile(r"^1[3-9]\d{9}$")
 
 
 class UserStatusRequest(BaseModel):
@@ -27,6 +35,15 @@ class ResetPasswordRequest(BaseModel):
     """管理员重置用户密码请求。"""
 
     new_password: str = Field(min_length=6, max_length=64)
+
+
+class AccountUpdateRequest(BaseModel):
+    """修改当前管理员账号（昵称、登录手机号、密码）。"""
+
+    name: str | None = Field(default=None, max_length=40)
+    phone: str | None = None
+    current_password: str
+    new_password: str | None = Field(default=None, min_length=6, max_length=64)
 
 
 def _created_at_of(user: User) -> str | None:
@@ -52,13 +69,17 @@ def _to_user_info(user: User) -> dict[str, Any]:
     }
 
 
-def _invalidate_auth_cache(server: UMCPServer, user: User) -> None:
-    """禁用/重置密码后清除认证缓存，避免旧资料继续通过登录。"""
+def _invalidate_phone(server: UMCPServer, phone: str | None) -> None:
+    """清除指定手机号的认证缓存。"""
     provider = getattr(server, "auth_provider", None)
-    phone = (user.metadata or {}).get("phone")
     invalidate = getattr(provider, "invalidate", None)
     if phone and callable(invalidate):
         invalidate(str(phone))
+
+
+def _invalidate_auth_cache(server: UMCPServer, user: User) -> None:
+    """禁用/重置密码后清除认证缓存，避免旧资料继续通过登录。"""
+    _invalidate_phone(server, (user.metadata or {}).get("phone"))
 
 
 @router.get("/users", response_model=Envelope)
@@ -166,3 +187,63 @@ async def reset_user_password(
         raise NotFoundError(message=f"用户 {user_id} 不存在") from e
     _invalidate_auth_cache(server, user)
     return ok({"user_id": user_id, "message": "密码已重置"})
+
+
+@router.get("/account", response_model=Envelope)
+async def get_admin_account(
+    server: UMCPServer = Depends(get_server),
+    admin: User = Depends(require_admin),
+) -> Envelope:
+    """当前登录管理员的账号信息（昵称、登录手机号、角色）。"""
+    if server.user_repo is None:
+        raise IllegalStateError(message="用户仓储未注册")
+    user = server.user_repo.find_by_id(admin.user_id)
+    if user is None:
+        raise NotFoundError(message="当前管理员账号不存在")
+    return ok(_to_user_info(user))
+
+
+@router.put("/account", response_model=Envelope)
+async def update_admin_account(
+    req: AccountUpdateRequest,
+    server: UMCPServer = Depends(get_server),
+    admin: User = Depends(require_admin),
+) -> Envelope:
+    """修改当前管理员昵称、登录手机号与密码。
+
+    必须校验当前密码；修改手机号或密码后需使用新凭据重新登录。
+    """
+    if server.user_repo is None:
+        raise IllegalStateError(message="用户仓储未注册")
+    user = server.user_repo.find_by_id(admin.user_id)
+    if user is None:
+        raise NotFoundError(message="当前管理员账号不存在")
+    metadata = user.metadata or {}
+    stored_hash = str(metadata.get("password_hash") or "")
+    if not stored_hash:
+        raise IllegalStateError(
+            message="当前账号未设置密码，请通过环境变量 UMCP_ADMIN_PASSWORD 重置"
+        )
+    if not verify_password(req.current_password, stored_hash):
+        raise ValidationError(message="当前密码不正确")
+
+    new_phone = (req.phone or "").strip() or None
+    if new_phone is not None and new_phone != metadata.get("phone"):
+        if not _CN_MOBILE_PATTERN.fullmatch(new_phone):
+            raise ValidationError(message="请输入正确的 11 位大陆手机号")
+        occupied = server.user_repo.find_by_phone(new_phone)
+        if occupied is not None and occupied.user_id != user.user_id:
+            raise IllegalStateError(message="该手机号已被其他账号使用")
+
+    old_phone = metadata.get("phone")
+    if req.name is not None and req.name.strip():
+        user.name = req.name.strip()
+    if new_phone is not None:
+        metadata["phone"] = new_phone
+    if req.new_password:
+        metadata["password_hash"] = hash_password(req.new_password)
+    user.metadata = metadata
+    server.user_repo.save(user)
+    _invalidate_phone(server, str(old_phone) if old_phone else None)
+    _invalidate_phone(server, new_phone)
+    return ok(_to_user_info(user))

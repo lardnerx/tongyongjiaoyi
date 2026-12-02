@@ -191,6 +191,20 @@ export default function DashboardPage() {
             ),
           },
           {
+            key: "admin-account",
+            title: "管理员账号",
+            description: "修改登录手机号与密码",
+            href: "/admin/account",
+            tone: "bg-rose-100 text-rose-700",
+            icon: (
+              <svg className={entryIconClass} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="4" y="4" width="16" height="16" rx="3" />
+                <circle cx="12" cy="10" r="2.4" />
+                <path d="M7.5 18c.6-2.2 2.3-3.4 4.5-3.4s3.9 1.2 4.5 3.4" />
+              </svg>
+            ),
+          },
+          {
             key: "admin-services",
             title: "服务类型管理",
             description: "服务项目、价格与上下架",
