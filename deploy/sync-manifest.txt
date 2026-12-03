@@ -128,3 +128,5 @@ web/src/app/(protected)/admin/orders/page.tsx
 web/src/app/(protected)/admin/users/page.tsx
 src/umcp_core/transport/admin_bootstrap.py
 web/src/app/(protected)/admin/account/page.tsx
+web/src/components/rule-edit-dialog.tsx
+web/src/lib/rule-meta.ts

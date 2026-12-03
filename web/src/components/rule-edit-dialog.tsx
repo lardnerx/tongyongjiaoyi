@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { RULE_META, isRatio, unitLabel } from "@/lib/rule-meta";
 import type { RuleItem } from "@/types/admin";
 
 interface RuleEditDialogProps {
@@ -22,8 +23,8 @@ export function RuleEditDialog({ open, rule, onConfirm, onClose }: RuleEditDialo
     setReason("");
     const key = rule.rule_key;
     const val = rule.rule_value;
-    if (key.endsWith("_seconds")) {
-      setNumValue(typeof val === "number" ? val : 0);
+    if (typeof val === "number") {
+      setNumValue(val);
     } else if (key.endsWith("_penalty_tiers")) {
       setTiers(Array.isArray(val) ? val : []);
     } else {
@@ -33,7 +34,7 @@ export function RuleEditDialog({ open, rule, onConfirm, onClose }: RuleEditDialo
 
   if (!open || !rule) return null;
 
-  const isNumber = rule.rule_key.endsWith("_seconds");
+  const isNumber = typeof rule.rule_value === "number";
   const isTiers = rule.rule_key.endsWith("_penalty_tiers");
 
   const handleConfirm = () => {
@@ -56,17 +57,31 @@ export function RuleEditDialog({ open, rule, onConfirm, onClose }: RuleEditDialo
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-white rounded-lg p-6 max-w-lg w-full mx-4 space-y-4">
         <h3 className="text-lg font-medium">编辑规则</h3>
-        <p className="text-sm font-mono text-gray-600">{rule.rule_key}</p>
+        <div className="space-y-0.5">
+          <p className="text-sm font-medium text-gray-900">
+            {RULE_META[rule.rule_key]?.label ?? rule.rule_key}
+          </p>
+          <p className="text-xs text-gray-500">{RULE_META[rule.rule_key]?.hint ?? ""}</p>
+          <p className="font-mono text-[11px] text-gray-400">{rule.rule_key}</p>
+        </div>
 
         {isNumber && (
           <div className="space-y-2">
-            <label className="text-sm text-gray-600">数值</label>
-            <input
-              type="number"
-              className="w-full rounded-md border border-gray-300 p-2"
-              value={numValue}
-              onChange={(e) => setNumValue(Number(e.target.value))}
-            />
+            <label className="text-sm text-gray-600">{unitLabel(rule.rule_key)}</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                step={isRatio(rule.rule_key) ? "0.01" : "1"}
+                className="w-full rounded-md border border-gray-300 p-2"
+                value={numValue}
+                onChange={(e) => setNumValue(Number(e.target.value))}
+              />
+              {isRatio(rule.rule_key) && (
+                <span className="shrink-0 text-sm text-gray-500">
+                  = {Math.round(numValue * 1000) / 10}%
+                </span>
+              )}
+            </div>
           </div>
         )}
 
@@ -121,6 +136,9 @@ export function RuleEditDialog({ open, rule, onConfirm, onClose }: RuleEditDialo
         {!isNumber && !isTiers && (
           <div className="space-y-2">
             <label className="text-sm text-gray-600">JSON 值</label>
+            <p className="text-xs text-gray-400">
+              结构化配置，按 JSON 格式填写；各车型价格示例：{"{"}&quot;economy&quot;: 100, &quot;professional&quot;: 200{"}"}
+            </p>
             <textarea
               className="w-full rounded-md border border-gray-300 p-2 font-mono text-sm"
               rows={6}

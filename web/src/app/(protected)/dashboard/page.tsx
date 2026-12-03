@@ -219,8 +219,8 @@ export default function DashboardPage() {
           },
           {
             key: "admin",
-            title: "规则配置",
-            description: "价目、佣金与取消策略",
+            title: "业务规则",
+            description: "派单、取消、计价与支付参数",
             href: "/admin/rules",
             tone: "bg-gray-100 text-gray-700",
             icon: (
