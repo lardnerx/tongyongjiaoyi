@@ -206,6 +206,16 @@ export default function ServicesPage() {
 
         {/* 底部入口 */}
         <div className="flex flex-wrap items-center justify-center gap-1 text-xs text-gray-500">
+          {user?.roles?.includes("admin") && (
+            <Button
+              variant="link"
+              size="sm"
+              className="text-xs font-medium text-primary"
+              onClick={() => router.push("/dashboard")}
+            >
+              后台管理
+            </Button>
+          )}
           {activeRole === "supplier" && (
             <Button variant="link" size="sm" className="text-xs text-gray-600" onClick={() => router.push(homeHref)}>
               个人主页

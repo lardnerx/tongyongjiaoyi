@@ -18,8 +18,13 @@ const ROLE_LABELS: Record<string, string> = {
 export default function ProfilePage() {
   const router = useRouter();
   const { user, activeRole, logout, setUser } = useAuthStore();
-  // 客户返回服务列表，司机返回控制台
-  const homeHref = activeRole === "supplier" ? "/dashboard" : "/services";
+  // 管理员返回工作台，客户返回服务列表，司机返回控制台
+  const isAdmin = !!user?.roles?.includes("admin");
+  const homeHref = isAdmin
+    ? "/dashboard"
+    : activeRole === "supplier"
+      ? "/dashboard"
+      : "/services";
 
   // 司机余额：已确认支付订单的结算金额合计
   const { data: balanceData } = useQuery({
@@ -251,6 +256,32 @@ export default function ProfilePage() {
             <CardTitle className="text-lg">快捷操作</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
+            {isAdmin && (
+              <Button
+                variant="outline"
+                className="w-full justify-start"
+                onClick={() => router.push("/dashboard")}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="mr-2"
+                >
+                  <rect x="3" y="3" width="7" height="9" rx="1" />
+                  <rect x="14" y="3" width="7" height="5" rx="1" />
+                  <rect x="14" y="12" width="7" height="9" rx="1" />
+                  <rect x="3" y="16" width="7" height="5" rx="1" />
+                </svg>
+                后台管理
+              </Button>
+            )}
             <Button
               variant="outline"
               className="w-full justify-start"
