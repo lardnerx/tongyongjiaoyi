@@ -15,7 +15,12 @@ import {
 import type { RuleItem } from "@/types/admin";
 
 /** 服务目录规则不在此页编辑（由「服务类型管理」维护）。 */
-const HIDDEN_KEYS = new Set(["escort.service.catalog"]);
+const HIDDEN_KEYS = new Set([
+  "escort.service.catalog",
+  // 已停用的车型计价规则（历史数据，保留但不再生效）
+  "escort.pricing.car_type_hourly",
+  "escort.pricing.default_hourly_rate",
+]);
 
 export default function AdminRulesPage() {
   const router = useRouter();

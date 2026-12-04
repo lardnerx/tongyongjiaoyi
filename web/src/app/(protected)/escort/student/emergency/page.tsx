@@ -10,7 +10,7 @@ import { useServiceCatalog } from "@/hooks/use-service-catalog";
 import { cn } from "@/lib/utils";
 import type { OrderInfo } from "@/types/escort";
 
-/** 应急服务下单：补胎/搭电按次，充电按 10 分钟计费（价目由后端目录下发）。 */
+/** 应急车服下单：补胎/搭电按次，补电按 10 分钟计费（价目由后端目录下发）。 */
 export default function EmergencyServicePage() {
   const router = useRouter();
   const { user } = useAuthStore();
@@ -29,7 +29,7 @@ export default function EmergencyServicePage() {
   const options = (catalog ?? []).filter((item) => item.group === "emergency");
   const option =
     options.find((item) => item.code === serviceType) ?? options[0];
-  // 有可选项的品类（充电）允许选数量，其余固定 1 次
+  // 有可选项的品类（补电）允许选数量，其余固定 1 次
   const quantity = option
     ? option.quantity_options.length > 0
       ? selectedQuantity ?? option.default_quantity
@@ -75,7 +75,7 @@ export default function EmergencyServicePage() {
   return (
     <div className="app-shell">
       <div className="app-container">
-        <h1 className="text-2xl font-bold">应急服务</h1>
+        <h1 className="text-2xl font-bold">应急车服</h1>
 
         {/* 服务项目 */}
         <div className="space-y-2">
@@ -114,10 +114,10 @@ export default function EmergencyServicePage() {
           <p className="text-xs text-gray-400">{option.description}</p>
         </div>
 
-        {/* 充电时长（仅按时长计费的品类需要） */}
+        {/* 补电时长（仅按时长计费的品类需要） */}
         {option.quantity_options.length > 0 && (
           <div className="space-y-2">
-            <label className="text-sm font-medium">充电时长</label>
+            <label className="text-sm font-medium">补电时长</label>
             <div className="grid grid-cols-4 gap-2">
               {option.quantity_options.map((minutes) => {
                 const active = minutes === quantity;

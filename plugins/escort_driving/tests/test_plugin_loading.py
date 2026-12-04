@@ -31,10 +31,9 @@ class TestEscortPluginLoading:
         assert isinstance(server_with_plugin.match_strategy, InstantMatch)
 
     def test_payment_schema_injected_as_hourly(self, server_with_plugin: UMCPServer):
-        """支付模式应为 Hourly（按时长计费）。"""
-        from umcp_core.layers.l4 import Hourly
-
-        assert isinstance(server_with_plugin.payment_schema, Hourly)
+        """支付模式应为陪驾行业计价（按时长计费）。"""
+        schema = server_with_plugin.payment_schema
+        assert type(schema).__name__ == "EscortPaymentSchema"
 
     def test_trust_engine_injected(self, server_with_plugin: UMCPServer):
         from umcp_core.layers.l5 import WeightedSumTrustEngine
@@ -87,7 +86,7 @@ class TestEscortPluginLoading:
         assert "safety_record" in profile.dimension_scores
 
     def test_hourly_rate_configured(self, server_with_plugin: UMCPServer):
-        """时薪应为 80 元/小时。"""
+        """默认按实时叫车 100 元/小时计价。"""
         from umcp_core.core import Deal, DomainTag, StandardTask
 
         class _Task(StandardTask):
@@ -104,7 +103,7 @@ class TestEscortPluginLoading:
             final_amount=0.0,  # Hourly 不使用 deal.final_amount
         )
         order = server_with_plugin.payment_schema.calculate(task, deal)
-        # 2 小时 × 80 元/小时 = 160 元
-        assert order.total_amount == 160.0
-        # 20% 抽成 = 32 元
-        assert order.commission == 32.0
+        # 2 小时 × 实时叫车 100 元/小时 = 200 元
+        assert order.total_amount == 200.0
+        # 20% 抽成 = 40 元
+        assert order.commission == 40.0

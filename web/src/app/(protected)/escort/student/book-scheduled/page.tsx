@@ -17,7 +17,6 @@ export default function BookScheduledPage() {
   const selectCoach = useSelectCoach();
 
   const [location, setLocation] = useState<{ lat: number; lng: number; address: string } | null>(null);
-  const [carType, setCarType] = useState("economy");
   const [duration, setDuration] = useState(2);
   const [remark, setRemark] = useState("");
   const [scheduledAt, setScheduledAt] = useState("");
@@ -37,7 +36,6 @@ export default function BookScheduledPage() {
         origin_lat: location.lat,
         origin_lng: location.lng,
         origin_address: location.address,
-        car_type: carType,
         duration_hours: duration,
         scheduled_at: scheduledAt,
         coach_level_pref: coachLevelPref,
@@ -115,8 +113,7 @@ export default function BookScheduledPage() {
             </div>
 
             <EscortOrderFields
-              carType={carType}
-              onCarTypeChange={setCarType}
+              orderType="SCHEDULED"
               duration={duration}
               onDurationChange={setDuration}
             />

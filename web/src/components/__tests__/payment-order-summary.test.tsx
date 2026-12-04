@@ -19,10 +19,10 @@ const BASE_DEAL = {
 };
 
 describe("PaymentOrderSummary", () => {
-  it("renders order type, car type, and duration", () => {
+  it("renders order type, unit price, and duration", () => {
     render(<PaymentOrderSummary order={BASE_ORDER} deal={BASE_DEAL} depositAmount={48.0} />);
     expect(screen.getByText("预约单")).toBeTruthy();
-    expect(screen.getByText("手动挡")).toBeTruthy();
+    expect(screen.getByText("¥120/小时")).toBeTruthy();
     expect(screen.getByText("2 小时")).toBeTruthy();
   });
 
@@ -68,10 +68,10 @@ describe("PaymentOrderSummary", () => {
     expect(screen.getByText("实时单")).toBeTruthy();
   });
 
-  it("renders automatic car type", () => {
-    const order = { ...BASE_ORDER, car_type: "automatic" };
+  it("renders realtime unit price", () => {
+    const order = { ...BASE_ORDER, order_type: "REALTIME" };
     render(<PaymentOrderSummary order={order} deal={BASE_DEAL} depositAmount={48.0} />);
-    expect(screen.getByText("自动挡")).toBeTruthy();
+    expect(screen.getByText("¥100/小时")).toBeTruthy();
   });
 
   it("renders with deal having zero final_amount", () => {
@@ -93,7 +93,7 @@ describe("PaymentOrderSummary", () => {
     const order = { ...BASE_ORDER, assigned_resource_id: undefined, scheduled_at: undefined };
     render(<PaymentOrderSummary order={order} deal={BASE_DEAL} depositAmount={48.0} />);
     expect(screen.getByText("预约单")).toBeTruthy();
-    expect(screen.getByText("手动挡")).toBeTruthy();
+    expect(screen.getByText("¥120/小时")).toBeTruthy();
     expect(screen.getByText("2 小时")).toBeTruthy();
     expect(screen.getByText("¥48.00")).toBeTruthy();
   });

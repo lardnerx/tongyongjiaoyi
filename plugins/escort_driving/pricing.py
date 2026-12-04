@@ -1,14 +1,16 @@
 """陪驾行业计价规则。
 
-核心库只提供 ``PaymentSchema`` / ``CommissionRule`` 抽象，具体「车型单价 × 时长、
+核心库只提供 ``PaymentSchema`` / ``CommissionRule`` 抽象，具体「实时/预约单价 × 时长、
 定金比例、佣金比例」属于行业逻辑，因此放在插件内实现，参数统一从 RuleConfig 读取，
 运营可在后台改价而无需改代码。
 
 规则键：
-    escort.pricing.car_type_hourly    各车型每小时单价
-    escort.pricing.default_hourly_rate 车型缺失时的兜底单价
-    escort.pricing.deposit_ratio      定金比例
-    escort.pricing.commission_rate    平台佣金比例
+    escort.pricing.realtime_hourly_rate  实时叫车每小时单价
+    escort.pricing.scheduled_hourly_rate 预约叫车每小时单价
+    escort.pricing.deposit_ratio         定金比例
+    escort.pricing.commission_rate       平台佣金比例
+
+陪驾不区分车型：下单只选服务时长（1 小时步长），金额 = 实时/预约单价 × 时长。
 
 服务单单价统一取后台「服务类型目录」（escort.service.catalog），不再单独维护价目表。
 """
@@ -28,19 +30,14 @@ from umcp_core.layers.l4.transaction import (
 
 from .services import get_offering, service_unit_price
 
-DEFAULT_CAR_TYPE_HOURLY: dict[str, float] = {
-    "economy": 100.0,
-    "professional": 200.0,
-    "luxury": 500.0,
-    "business": 400.0,
-}
-DEFAULT_HOURLY_RATE = 80.0
+DEFAULT_REALTIME_HOURLY_RATE = 100.0
+DEFAULT_SCHEDULED_HOURLY_RATE = 120.0
 DEFAULT_DEPOSIT_RATIO = 0.3
 DEFAULT_COMMISSION_RATE = 0.2
 
 
 class EscortPaymentSchema(PaymentSchema):
-    """陪驾计价：车型单价 × 预定时长，定金与佣金由 RuleConfig 驱动。
+    """陪驾计价：实时/预约单价 × 预定时长，定金与佣金由 RuleConfig 驱动。
 
     价格在匹配/抢单时一次性锁定到 ``Deal.final_amount``，后续结算复用该金额，
     避免运营改价影响已成交订单。
@@ -49,16 +46,16 @@ class EscortPaymentSchema(PaymentSchema):
     def __init__(
         self,
         config_provider: Callable[[], Any] | None = None,
-        hourly_rate: float = DEFAULT_HOURLY_RATE,
+        realtime_hourly_rate: float = DEFAULT_REALTIME_HOURLY_RATE,
+        scheduled_hourly_rate: float = DEFAULT_SCHEDULED_HOURLY_RATE,
         commission_rate: float = DEFAULT_COMMISSION_RATE,
         deposit_ratio: float = DEFAULT_DEPOSIT_RATIO,
-        car_type_rates: dict[str, float] | None = None,
     ) -> None:
         self._config_provider = config_provider
-        self._default_hourly_rate = hourly_rate
+        self._default_realtime_rate = realtime_hourly_rate
+        self._default_scheduled_rate = scheduled_hourly_rate
         self._default_commission_rate = commission_rate
         self._default_deposit_ratio = deposit_ratio
-        self._default_car_type_rates = dict(car_type_rates or DEFAULT_CAR_TYPE_HOURLY)
 
     # ------------------------------------------------------------------
     # 规则读取
@@ -81,21 +78,22 @@ class EscortPaymentSchema(PaymentSchema):
         return FlatCommissionRule(rate=rate)
 
     def _resolve_rate(self, task: Task) -> tuple[str, float]:
-        """返回 (车型, 每小时单价)。"""
-        car_type = str(
-            task.structured_fields.get("car_type")
-            or task.custom_fields.get("car_type")
-            or ""
-        )
-        rates = self._cfg("escort.pricing.car_type_hourly", self._default_car_type_rates)
-        if not isinstance(rates, dict):
-            rates = self._default_car_type_rates
-        rate = rates.get(car_type)
-        if rate is None:
+        """返回 (订单类型, 每小时单价)：实时单与预约单分别取后台单价。"""
+        order_type = str(
+            task.structured_fields.get("order_type")
+            or getattr(task, "order_type", "")
+            or "REALTIME"
+        ).upper()
+        if order_type == "SCHEDULED":
             rate = self._cfg(
-                "escort.pricing.default_hourly_rate", self._default_hourly_rate
+                "escort.pricing.scheduled_hourly_rate",
+                self._default_scheduled_rate,
             )
-        return car_type, float(rate)
+        else:
+            rate = self._cfg(
+                "escort.pricing.realtime_hourly_rate", self._default_realtime_rate
+            )
+        return order_type, float(rate)
 
     @staticmethod
     def _resolve_hours(task: Task) -> float:
@@ -155,12 +153,12 @@ class EscortPaymentSchema(PaymentSchema):
                 "locked_amount": base_amount,
             }
         else:
-            car_type, rate = self._resolve_rate(task)
+            order_type, rate = self._resolve_rate(task)
             hours = self._resolve_hours(task)
             base_amount = round(rate * hours, 2)
             pricing_meta = {
-                "pricing": "car_type_hourly",
-                "car_type": car_type,
+                "pricing": "order_type_hourly",
+                "order_type": order_type,
                 "rate": rate,
                 "hours": hours,
             }

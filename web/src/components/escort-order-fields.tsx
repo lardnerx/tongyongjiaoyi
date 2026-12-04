@@ -2,9 +2,9 @@
 
 import { cn } from "@/lib/utils";
 import {
-  CAR_TYPE_OPTIONS,
-  estimateAmount,
-  unitPriceOf,
+  estimateEscortAmount,
+  orderTypeLabel,
+  unitPriceOfOrderType,
 } from "@/types/escort";
 
 /** 服务时长可选的上下限（小时）。 */
@@ -12,19 +12,18 @@ export const MIN_DURATION_HOURS = 1;
 export const MAX_DURATION_HOURS = 8;
 
 interface EscortOrderFieldsProps {
-  carType: string;
-  onCarTypeChange: (value: string) => void;
+  /** 计价方式：实时叫车 / 预约叫车，单价由后端规则配置决定。 */
+  orderType: "REALTIME" | "SCHEDULED";
   duration: number;
   onDurationChange: (value: number) => void;
 }
 
 /**
- * 陪驾下单的共性字段：车型（含单价）、服务时长（可增减）、预估价格。
+ * 陪驾下单的共性字段：计价方式（含单价）、服务时长（1 小时步长）、预估价格。
  * 陪驾叫车与预约叫车共用，保证两页除预约时间外保持一致。
  */
 export function EscortOrderFields({
-  carType,
-  onCarTypeChange,
+  orderType,
   duration,
   onDurationChange,
 }: EscortOrderFieldsProps) {
@@ -34,25 +33,16 @@ export function EscortOrderFields({
   const stepClass =
     "flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-white text-lg text-gray-700 disabled:cursor-not-allowed disabled:opacity-40";
 
-  const amount = estimateAmount(carType, duration);
-  const unitPrice = unitPriceOf(carType);
+  const amount = estimateEscortAmount(orderType, duration);
+  const unitPrice = unitPriceOfOrderType(orderType);
 
   return (
     <>
-      <div className="space-y-2">
-        <label className="text-sm font-medium">车型</label>
-        <select
-          aria-label="车型"
-          className="w-full rounded-md border border-gray-300 bg-white p-2"
-          value={carType}
-          onChange={(e) => onCarTypeChange(e.target.value)}
-        >
-          {CAR_TYPE_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label} · ¥{option.price}/小时
-            </option>
-          ))}
-        </select>
+      <div className="flex items-center justify-between rounded-md bg-gray-100 px-3 py-2">
+        <span className="text-sm text-gray-500">计价方式</span>
+        <span className="text-sm font-medium text-gray-900">
+          {orderTypeLabel(orderType)} · ¥{unitPrice}/小时
+        </span>
       </div>
 
       <div className="space-y-2">
@@ -72,8 +62,13 @@ export function EscortOrderFields({
             type="number"
             min={MIN_DURATION_HOURS}
             max={MAX_DURATION_HOURS}
+            step={1}
             value={duration}
-            onChange={(e) => onDurationChange(clamp(parseInt(e.target.value, 10) || MIN_DURATION_HOURS))}
+            onChange={(e) =>
+              onDurationChange(
+                clamp(parseInt(e.target.value, 10) || MIN_DURATION_HOURS)
+              )
+            }
             className="h-10 min-w-0 flex-1 rounded-md border border-gray-300 bg-white text-center text-sm"
           />
           <button
@@ -94,11 +89,9 @@ export function EscortOrderFields({
           {amount === null ? "—" : `¥${amount.toFixed(2)}`}
         </span>
       </div>
-      {unitPrice > 0 && (
-        <p className="text-xs text-gray-400">
-          {unitPrice} 元/小时 × {duration} 小时，实际以订单结算为准
-        </p>
-      )}
+      <p className="text-xs text-gray-400">
+        {unitPrice} 元/小时 × {duration} 小时，实际以订单结算为准
+      </p>
     </>
   );
 }

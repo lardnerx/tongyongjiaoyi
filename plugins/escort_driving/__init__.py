@@ -57,13 +57,8 @@ PLUGIN_MANIFEST = {
         "escort.cancel.service.expand_after_seconds": 60,
         "escort.cancel.service.after_assign_penalty": 1.0,
         "escort.match.realtime.radius_km": 5.0,
-        "escort.pricing.car_type_hourly": {
-            "economy": 100.0,
-            "professional": 200.0,
-            "luxury": 500.0,
-            "business": 400.0,
-        },
-        "escort.pricing.default_hourly_rate": 80.0,
+        "escort.pricing.realtime_hourly_rate": 100.0,
+        "escort.pricing.scheduled_hourly_rate": 120.0,
         "escort.pricing.deposit_ratio": 0.3,
         "escort.pricing.commission_rate": 0.20,
         "escort.cancel.scheduled.penalty_tiers": [

@@ -13,7 +13,6 @@ export default function BookInstantPage() {
   const router = useRouter();
   const { user } = useAuthStore();
   const [location, setLocation] = useState<{ lat: number; lng: number; address: string } | null>(null);
-  const [carType, setCarType] = useState("economy");
   const [duration, setDuration] = useState(2);
   const [remark, setRemark] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -33,7 +32,6 @@ export default function BookInstantPage() {
         origin_lat: location.lat,
         origin_lng: location.lng,
         origin_address: location.address,
-        car_type: carType,
         required_skills: ["coach_license"],
         duration_hours: duration,
         order_type: "REALTIME",
@@ -88,8 +86,7 @@ export default function BookInstantPage() {
         </div>
 
         <EscortOrderFields
-          carType={carType}
-          onCarTypeChange={setCarType}
+          orderType="REALTIME"
           duration={duration}
           onDurationChange={setDuration}
         />

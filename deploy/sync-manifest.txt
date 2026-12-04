@@ -130,3 +130,4 @@ src/umcp_core/transport/admin_bootstrap.py
 web/src/app/(protected)/admin/account/page.tsx
 web/src/components/rule-edit-dialog.tsx
 web/src/lib/rule-meta.ts
+plugins/escort_driving/scoring.py

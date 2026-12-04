@@ -77,7 +77,7 @@ class CreateOrderRequest(BaseModel):
     title: str | None = None
     description: str | None = None
     remark: str | None = None
-    # 应急/上门/车辆服务单：补胎/搭电（数量为次）、充电（数量为分钟）、家政（数量为小时）、
+    # 应急/上门/车辆服务单：补胎/搭电（数量为次）、补电（数量为分钟）、家政（数量为小时）、
     # 车辆养护/车业代理（数量为次）
     service_type: str | None = None
     service_item: str | None = None

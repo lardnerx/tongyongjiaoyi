@@ -63,10 +63,18 @@ export default function ServicesPage() {
   const serviceHref = (code: string) => {
     if (activeRole === "supplier") return "/escort/coach";
     if (code === "escort") return "/escort/student/book-instant";
+    // 应急车服：补胎/搭电/补电合并在一个下单页内选择
+    if (code === "emergency") return "/escort/student/emergency";
     return `/escort/student/service/${code}`;
   };
   // 个人主页：学员个人页已取消，仅教练保留控制台入口
   const homeHref = "/dashboard";
+
+  // 应急类（补胎/搭电/补电）合并为一个「应急车服」入口，进入后再选具体项目
+  const emergencyItems = (catalog ?? []).filter(
+    (item) => item.group === "emergency"
+  );
+  const otherItems = (catalog ?? []).filter((item) => item.group !== "emergency");
 
   // 陪驾为核心业务固定展示；其余服务按后台服务类型目录生成
   const services = [
@@ -75,9 +83,22 @@ export default function ServicesPage() {
       group: "escort",
       name: "陪驾",
       description: "陪驾叫车或预约叫车，专业司机上门",
-      priceNote: "按车型与时长计价",
+      priceNote: "实时 100 · 预约 120 元/小时",
     },
-    ...(catalog ?? []).map((item) => ({
+    ...(emergencyItems.length > 0
+      ? [
+          {
+            code: "emergency",
+            group: "emergency",
+            name: "应急车服",
+            description: emergencyItems
+              .map((item) => `${item.name} ${item.price_note}`)
+              .join("、"),
+            priceNote: "即时响应",
+          },
+        ]
+      : []),
+    ...otherItems.map((item) => ({
       code: item.code,
       group: item.group,
       name: item.name,

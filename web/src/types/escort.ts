@@ -1,59 +1,30 @@
-/** 车型标签。兼容历史值（manual/auto）与新增档位。 */
-export const CAR_TYPE_LABELS: Record<string, string> = {
-  economy: "经济型",
-  professional: "专业型",
-  luxury: "豪华型",
-  business: "商务型",
-  manual: "手动挡",
-  auto: "自动挡",
-  automatic: "自动挡",
+/** 陪驾计价方式：实时叫车 100 元/小时，预约叫车 120 元/小时。 */
+export const ORDER_TYPE_UNIT_PRICES: Record<string, number> = {
+  REALTIME: 100,
+  SCHEDULED: 120,
 };
 
-/** 将后端车型值转为中文展示。 */
-export function formatCarType(carType: string | null | undefined): string {
-  if (!carType) return "未填写";
-  return CAR_TYPE_LABELS[carType] ?? carType;
+/** 计价方式中文名。 */
+export function orderTypeLabel(orderType: string | null | undefined): string {
+  return orderType === "SCHEDULED" ? "预约叫车" : "实时叫车";
 }
 
-/** 各车型暂定单价（元/小时），仅用于前端预估价格展示。 */
-export const CAR_TYPE_UNIT_PRICES: Record<string, number> = {
-  economy: 100,
-  professional: 200,
-  luxury: 500,
-  business: 400,
-};
-
-/** 下单可选车型（含单价）。 */
-export const CAR_TYPE_OPTIONS = [
-  { value: "economy", label: "经济型", price: 100 },
-  { value: "professional", label: "专业型", price: 200 },
-  { value: "luxury", label: "豪华型", price: 500 },
-  { value: "business", label: "商务型", price: 400 },
-];
-
-/** 取车型单价；历史车型（manual/auto）无单价返回 0。 */
-export function unitPriceOf(carType: string | null | undefined): number {
-  if (!carType) return 0;
-  return CAR_TYPE_UNIT_PRICES[carType] ?? 0;
+/** 取计价方式单价（元/小时）；未知类型回退实时价。 */
+export function unitPriceOfOrderType(orderType: string | null | undefined): number {
+  if (orderType && ORDER_TYPE_UNIT_PRICES[orderType]) {
+    return ORDER_TYPE_UNIT_PRICES[orderType];
+  }
+  return ORDER_TYPE_UNIT_PRICES.REALTIME;
 }
 
-/** 预估价格 = 车型单价 × 时长；无单价的车型返回 null。 */
-export function estimateAmount(
-  carType: string | null | undefined,
+/** 预估价格 = 计价方式单价 × 时长（小时）。 */
+export function estimateEscortAmount(
+  orderType: string | null | undefined,
   durationHours: number
 ): number | null {
-  const unitPrice = unitPriceOf(carType);
+  const unitPrice = unitPriceOfOrderType(orderType);
   if (!unitPrice || !durationHours) return null;
   return unitPrice * durationHours;
-}
-
-/** 预估价格展示文案；无单价时返回「—」。 */
-export function formatEstimate(
-  carType: string | null | undefined,
-  durationHours: number
-): string {
-  const amount = estimateAmount(carType, durationHours);
-  return amount === null ? "—" : `¥${amount.toFixed(2)}`;
 }
 
 /**
@@ -77,7 +48,7 @@ export function serviceUnitOf(order: {
   return "次";
 }
 
-/** 服务规格文案：补胎 · 1 次 / 充电 · 30 分钟 / 车辆养护 · 更换机油 · 1 次。 */
+/** 服务规格文案：补胎 · 1 次 / 补电 · 30 分钟 / 车辆养护 · 更换机油 · 1 次。 */
 export function formatServiceSpec(order: {
   service_type?: string | null;
   service_name?: string | null;
@@ -90,10 +61,10 @@ export function formatServiceSpec(order: {
   return `${name}${item} · ${quantity} ${serviceUnitOf(order)}`;
 }
 
-/** 订单规格：服务单显示服务项目，陪驾单显示车型与时长。 */
+/** 订单规格：服务单显示服务项目，陪驾单显示计价方式与时长。 */
 export function formatOrderSpec(order: OrderInfo): string {
   if (isServiceOrder(order)) return formatServiceSpec(order);
-  return `${formatCarType(order.car_type)} · ${order.duration_hours}小时`;
+  return `${orderTypeLabel(order.order_type)} · ${order.duration_hours}小时`;
 }
 
 /** 服务单金额：使用后端下单时锁定的金额（缺失时返回 null）。 */
@@ -101,10 +72,10 @@ export function serviceAmountOf(order: OrderInfo): number | null {
   return order.service_amount ?? null;
 }
 
-/** 订单金额：服务单按服务价目，陪驾单按车型单价 × 时长。 */
+/** 订单金额：服务单按服务价目，陪驾单按实时/预约单价 × 时长。 */
 export function orderAmountOf(order: OrderInfo): number | null {
   if (isServiceOrder(order)) return serviceAmountOf(order);
-  return estimateAmount(order.car_type, order.duration_hours);
+  return estimateEscortAmount(order.order_type, order.duration_hours);
 }
 
 /** 订单金额展示文案；无法计算时返回「—」。 */
@@ -162,11 +133,11 @@ export interface OrderInfo {
   remark?: string | null;
   /** 服务类型：tire/jump_start/charge/repair/pet/housekeeping（非服务单为空）。 */
   service_type?: string | null;
-  /** 服务名称（补胎/搭电/充电/及时维修/即时宠物/即时家政）。 */
+  /** 服务名称（补胎/搭电/补电/及时维修/即时宠物/即时家政）。 */
   service_name?: string | null;
   /** 服务内容（如水管维修、深度保洁）。 */
   service_item?: string | null;
-  /** 服务数量：补胎/搭电/维修/宠物为次，充电为分钟，家政为小时。 */
+  /** 服务数量：补胎/搭电/维修/宠物为次，补电为分钟，家政为小时。 */
   service_quantity?: number | null;
   /** 应急服务金额（后端按规则配置计算）。 */
   service_amount?: number | null;

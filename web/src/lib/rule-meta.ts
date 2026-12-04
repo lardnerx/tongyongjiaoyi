@@ -38,13 +38,13 @@ export const RULE_META: Record<string, RuleMeta> = {
     label: "即时单派单半径",
     hint: "优先推送给多少公里范围内的司机",
   },
-  "escort.pricing.car_type_hourly": {
-    label: "各车型每小时价格",
-    hint: "经济/专业/豪华/商务每小时的单价（元）",
+  "escort.pricing.realtime_hourly_rate": {
+    label: "实时叫车每小时价格",
+    hint: "客户实时叫车时的每小时单价（元），金额 = 单价 × 服务时长",
   },
-  "escort.pricing.default_hourly_rate": {
-    label: "默认每小时价格",
-    hint: "未单独设置车型价格时使用的每小时单价（元）",
+  "escort.pricing.scheduled_hourly_rate": {
+    label: "预约叫车每小时价格",
+    hint: "客户预约叫车时的每小时单价（元），金额 = 单价 × 服务时长",
   },
   "escort.pricing.deposit_ratio": {
     label: "定金比例",

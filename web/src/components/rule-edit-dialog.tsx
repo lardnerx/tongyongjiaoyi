@@ -137,7 +137,7 @@ export function RuleEditDialog({ open, rule, onConfirm, onClose }: RuleEditDialo
           <div className="space-y-2">
             <label className="text-sm text-gray-600">JSON 值</label>
             <p className="text-xs text-gray-400">
-              结构化配置，按 JSON 格式填写；各车型价格示例：{"{"}&quot;economy&quot;: 100, &quot;professional&quot;: 200{"}"}
+              结构化配置，按 JSON 格式填写；示例：{"{"}&quot;hours_before&quot;: 24, &quot;penalty&quot;: 0.2{"}"}
             </p>
             <textarea
               className="w-full rounded-md border border-gray-300 p-2 font-mono text-sm"

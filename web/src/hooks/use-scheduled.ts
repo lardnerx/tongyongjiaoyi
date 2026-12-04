@@ -18,7 +18,6 @@ export function useCreateScheduledOrder() {
       origin_lat: number;
       origin_lng: number;
       origin_address?: string;
-      car_type: string;
       duration_hours: number;
       scheduled_at: string;
       coach_level_pref: string;
@@ -30,7 +29,6 @@ export function useCreateScheduledOrder() {
         origin_lat: params.origin_lat,
         origin_lng: params.origin_lng,
         origin_address: params.origin_address,
-        car_type: params.car_type,
         required_skills: ["coach_license"],
         duration_hours: params.duration_hours,
         order_type: "SCHEDULED",

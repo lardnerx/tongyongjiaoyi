@@ -23,7 +23,7 @@ import {
   formatOrderSpec,
   formatServiceSpec,
   isServiceOrder,
-  unitPriceOf,
+  unitPriceOfOrderType,
 } from "@/types/escort";
 
 /** 秒数转 HH:MM:SS。 */
@@ -170,11 +170,7 @@ export default function StudentOrderDetailPage() {
           {!isServiceOrder(order) && (
             <div className="flex justify-between">
               <span className="text-gray-500">单价</span>
-              <span>
-                {unitPriceOf(order.car_type) > 0
-                  ? `¥${unitPriceOf(order.car_type)}/小时`
-                  : "—"}
-              </span>
+              <span>¥{unitPriceOfOrderType(order.order_type)}/小时</span>
             </div>
           )}
           <div className="flex justify-between">
@@ -213,11 +209,10 @@ export default function StudentOrderDetailPage() {
             计算并在下单时锁定，实际以订单结算为准。
           </p>
         ) : (
-          unitPriceOf(order.car_type) > 0 && (
-            <p className="text-xs text-gray-400">
-              预估价格按 {unitPriceOf(order.car_type)} 元/小时 × {order.duration_hours} 小时估算，实际以订单结算为准。
-            </p>
-          )
+          <p className="text-xs text-gray-400">
+            预估价格按 {unitPriceOfOrderType(order.order_type)} 元/小时 ×{" "}
+            {order.duration_hours} 小时估算，实际以订单结算为准。
+          </p>
         )}
 
         {/* 服务已完成：待支付 → 支付入口；已支付 → 支付结果 */}

@@ -88,11 +88,11 @@ class TestEndToEndWithEscortPlugin:
         server.deal_repo.save(deal)
 
         order = server.payment_schema.calculate(task, deal)
-        # 2 小时 × 80 元/小时 = 160 元
-        assert order.total_amount == 160.0
-        # 20% 抽成 = 32 元
-        assert order.commission == 32.0
-        assert order.supplier_amount == 128.0
+        # 2 小时 × 实时单 100 元/小时 = 200 元
+        assert order.total_amount == 200.0
+        # 20% 抽成 = 40 元
+        assert order.commission == 40.0
+        assert order.supplier_amount == 160.0
         server.payment_schema.hold(order)
         from umcp_core.layers.l4 import PaymentStatus
 

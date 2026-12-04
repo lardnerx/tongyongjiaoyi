@@ -1,5 +1,6 @@
 "use client";
 
+import { unitPriceOfOrderType } from "@/types/escort";
 import type { OrderInfo, DealInfo } from "@/types/escort";
 
 interface Props {
@@ -18,8 +19,8 @@ export function PaymentOrderSummary({ order, deal, depositAmount }: Props) {
           <span>{order.order_type === "SCHEDULED" ? "预约单" : "实时单"}</span>
         </div>
         <div className="flex justify-between">
-          <span className="text-gray-500">车型</span>
-          <span>{order.car_type === "manual" ? "手动挡" : "自动挡"}</span>
+          <span className="text-gray-500">单价</span>
+          <span>¥{unitPriceOfOrderType(order.order_type)}/小时</span>
         </div>
         <div className="flex justify-between">
           <span className="text-gray-500">时长</span>

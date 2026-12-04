@@ -9,7 +9,7 @@ import {
   isServiceOrder,
   orderAmountOf,
   serviceUnitOf,
-  unitPriceOf,
+  unitPriceOfOrderType,
 } from "@/types/escort";
 
 /** 时长展示：X 小时 Y 分钟。 */
@@ -45,7 +45,7 @@ export default function CoachSettlementPage() {
       ? Math.max(0, (endMs - startMs) / 3600000)
       : null;
   const isService = isServiceOrder(order);
-  const unitPrice = unitPriceOf(order.car_type);
+  const unitPrice = unitPriceOfOrderType(order.order_type);
   const amount = orderAmountOf(order);
 
   return (
@@ -67,9 +67,7 @@ export default function CoachSettlementPage() {
           <p className="mt-3 text-xs text-gray-400">
             {isService
               ? `${formatOrderSpec(order)} · 下单锁定金额`
-              : unitPrice > 0
-                ? `¥${unitPrice}/小时 × ${order.duration_hours} 小时`
-                : "该车型暂无单价"}
+              : `¥${unitPrice}/小时 × ${order.duration_hours} 小时`}
           </p>
         </div>
 

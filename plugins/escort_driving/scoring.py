@@ -21,11 +21,12 @@ class EscortMatchScorer:
     """陪驾行业匹配评分器（行业策略）。
 
     组合通用 SkillMatchScorer 与陪驾特有逻辑：
-    1. 车型必须匹配（硬性约束）：不匹配返回 -1.0
+    1. 历史订单带车型时仍校验匹配（不匹配返回 -1.0）；当前下单不再选车型，
+       订单无车型则跳过该校验
     2. 技能匹配分（调用通用 SkillMatchScorer）
     3. 教练等级加权（A 级 +1.0，B 级 +0.0）
 
-    综合评分 = 技能匹配分 + 等级加权（车型不匹配则 -1.0）
+    综合评分 = 技能匹配分 + 等级加权（历史订单车型不匹配则 -1.0）
 
     评分方向：降序优先（与 InstantMatch 的 reverse=True 一致）。
 
@@ -40,8 +41,8 @@ class EscortMatchScorer:
         task_car_type = task.structured_fields.get("car_type")
         coach_car_type = resource.metadata.get("car_type")
 
-        # 硬性约束：车型必须匹配
-        if task_car_type != coach_car_type:
+        # 历史订单仍按车型匹配；新车单不选车型，不做车型约束
+        if task_car_type and task_car_type != coach_car_type:
             return CAR_TYPE_MISMATCH_SCORE
 
         # 技能匹配分

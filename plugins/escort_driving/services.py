@@ -21,7 +21,7 @@ CATALOG_CATEGORY = "escort.service"
 CATALOG_DESCRIPTION = "服务类型目录（名称、服务项目、价格、上架状态）"
 
 # 前台默认展示的品类：其余品类保留可下单能力（兼容旧入口与历史订单），但不在用户端展示
-# 应急三件套（补胎/搭电/充电）默认上架，首页与下单页同源展示
+# 应急三件套（补胎/搭电/补电）默认上架，用户端合并为「应急车服」一个入口展示
 _VISIBLE_BY_DEFAULT = {
     "tire",
     "jump_start",
@@ -77,10 +77,10 @@ SERVICE_OFFERINGS: tuple[ServiceOffering, ...] = (
     ServiceOffering(
         code="charge",
         group="emergency",
-        name="充电",
+        name="补电",
         unit="分钟",
         default_price=3.0,
-        description="新能源车移动应急充电",
+        description="新能源车移动应急补电，30 元/10 分钟",
         quantity_mode="minutes",
         default_quantity=10.0,
         quantity_options=(10.0, 20.0, 30.0, 60.0),
@@ -239,6 +239,9 @@ def _normalize_item(raw: Any, index: int) -> dict[str, Any] | None:
     name = str(raw.get("name") or "").strip()
     if not code or not name:
         return None
+    # 兼容历史目录：充电已更名为补电
+    if code == "charge" and name == "充电":
+        name = "补电"
     quantity_mode = str(raw.get("quantity_mode") or "fixed").strip()
     if quantity_mode not in _QUANTITY_MODES:
         quantity_mode = "fixed"
@@ -495,7 +498,7 @@ def normalize_service_quantity(
     quantity = float(raw if raw is not None else offering.default_quantity)
     if offering.quantity_mode == "minutes":
         if quantity <= 0 or quantity % 10 != 0:
-            raise ValueError("充电时长需为 10 分钟的整数倍")
+            raise ValueError("补电时长需为 10 分钟的整数倍")
         return quantity, round(quantity / 60, 2)
     if offering.quantity_mode == "hours":
         if quantity < offering.min_quantity or quantity > offering.max_quantity:
