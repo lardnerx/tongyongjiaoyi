@@ -5,17 +5,16 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
-  title: "即时百分百 · 城市即时服务",
+  title: "即时百分百 · 网约车 +",
   description:
-    "陪驾、车辆养护、车业代理，一个入口就近派单。写下需求，附近合格服务者马上接单，服务完成后再确认支付。",
+    "网约车 +：在位移之上叠加技能。下班叫车，自己开回家；爆胎、缺电、无法启动，即时响应。车辆、司机与技能三元交付，业务随时生长。",
 };
 
 const NAV_ITEMS = [
-  { href: "#speed", label: "即时响应" },
-  { href: "#user", label: "用户" },
-  { href: "#driver", label: "司机" },
-  { href: "#investor", label: "投资者" },
-  { href: "#developer", label: "开发者" },
+  { href: "#plus", label: "网约车+" },
+  { href: "#instant", label: "即时响应" },
+  { href: "#moat", label: "车辆+司机+技能" },
+  { href: "#trust", label: "信任与安全" },
 ];
 
 interface HomeService {
@@ -30,28 +29,27 @@ interface HomeService {
 const SERVICES: HomeService[] = [
   {
     name: "陪驾",
-    tag: "实时 / 预约",
-    desc: "有人陪你开，也陪你练。临时出行直接呼叫，预约可先定时间与教练。",
+    tag: "下班叫车 · 自己开回家",
+    desc: "打车与练车合二为一：坐进驾驶位的是您，专业陪练始终在副驾。省心时有人接手，想练时方向盘在您手里。",
     icon: "wheel",
+  },
+  {
+    name: "道路应急",
+    tag: "爆胎 · 缺电 · 无法启动",
+    desc: "不必在路边苦等。附近具备应急资质的师傅接单到场，换胎、搭电、处置一次完成。",
+    icon: "bolt",
   },
   {
     name: "车辆养护",
     tag: "漆面 · 清洁 · 机油 · 滤芯 · 车机",
-    desc: "漆面恢复、车面清洁、更换机油与滤芯、车机安装，技师带着工具上门处理。",
+    desc: "漆面恢复、车面清洁、更换机油与滤芯、车机安装，技师带着工具上门处理，车不动，人到位。",
     icon: "car",
   },
   {
     name: "车业代理",
     tag: "年检 · 违章 · 保险",
-    desc: "代理年检、代理违章处理、代理保险，跑腿与流程上的事交给熟悉的人。",
+    desc: "代理年检、代理违章处理、代理保险，流程与跑腿交给熟悉规则的人。",
     icon: "doc",
-  },
-  {
-    name: "道路应急",
-    hidden: true,
-    tag: "补胎 · 搭电 · 充电",
-    desc: "路边抛锚不用挪车，附近有道路救援资质的师傅接单赶到。",
-    icon: "bolt",
   },
   {
     name: "上门维修",
@@ -76,36 +74,68 @@ const SERVICES: HomeService[] = [
   },
 ];
 
-// 暂时只开放陪驾与车辆服务；其余品类保留定义，仅不在页面上展示
+// 当前开放：陪驾、道路应急、车辆养护、车业代理；其余品类保留定义，仅不在页面上展示
 const VISIBLE_SERVICES = SERVICES.filter((service) => !service.hidden);
 
+/** 第一块：网约车 + 的三层含义。 */
+const PLUS_LAYERS = [
+  {
+    title: "加「技能」",
+    desc: "司机不只是驾驶者。陪练、换胎、搭电、代办，技能经认证后挂在人身上，派单即调人。",
+  },
+  {
+    title: "加「场景」",
+    desc: "通勤、下班、抛锚、年检，同一个大厅承接。场景变化，履约链路不变。",
+  },
+  {
+    title: "加「弹性」",
+    desc: "新增业务是一次技能上架，不是一次系统重写。业务边界随供给生长。",
+  },
+];
+
 const FLOW = [
-  { title: "写下需求", desc: "选服务、定位置、补一句备注，附近的服务者立刻收到。" },
-  { title: "就近抢单", desc: "有对应资质的服务者先看到订单，距离与内容一目了然。" },
-  { title: "未接单就扩圈", desc: "没人接时自动扩大推送范围，不让需求停在大厅里等待。" },
-  { title: "完成再确认支付", desc: "签到、计时、签退全程留痕，服务结束后由你确认支付。" },
+  { title: "写下需求", desc: "选服务、定位置、补一句备注，附近具备对应技能的人立刻收到。" },
+  { title: "就近抢单", desc: "距离与技能双重匹配，对得上的人先看到订单，不浪费一次推送。" },
+  { title: "未接单就扩圈", desc: "无人接应时自动扩大推送范围，需求不会停在等待里。" },
+  { title: "完成再确认支付", desc: "签到、计时、签退全程留痕，服务结束后由您确认支付。" },
 ];
 
 const SPEED_CARDS = [
   {
-    title: "就近，而不是就近排队",
-    desc: "订单按你的位置计算距离，推送给附近符合品类的服务者，减少空驶与等待。",
+    title: "人到场，而不只是车到场",
+    desc: "运力网络解决「谁来开」，技能网络解决「谁会处置」。同一张网，两种答案。",
   },
   {
     title: "两轮推送，无人接单自动扩圈",
-    desc: "陪驾实时单 30 秒、上门服务单 60 秒触发扩圈；到点仍无人接单则自动结束，不占用你的时间。",
+    desc: "陪驾实时单 30 秒、上门服务单 60 秒触发扩圈；到点仍无人接应则自动结束，不占您的时间。",
   },
   {
-    title: "三类服务，同一套履约节奏",
-    desc: "接单、签到、计时、签退、支付的流程完全一致，换品类不需要重新适应。",
+    title: "一套履约节奏，承接所有技能",
+    desc: "接单、签到、计时、签退、支付完全一致，换业务无需重新适应。",
+  },
+];
+
+/** 第三块：三元结构。 */
+const TRINITY = [
+  {
+    title: "车辆 · 资产",
+    desc: "每一台车都是一个持续产生需求的资产：养护、应急、年检、练手，皆在其中。",
+  },
+  {
+    title: "司机 · 运力",
+    desc: "持证、可信、可调度的城市运力，既是驾驶者，也是服务的交付者。",
+  },
+  {
+    title: "技能 · 接口",
+    desc: "技能认证与人绑定，可增、可叠、可组合。新业务是一次上架，不是一次重构。",
   },
 ];
 
 const TRUST_ITEMS = [
-  { title: "按品类资质准入", desc: "教练、车辆养护、车业代理分别校验，资质不符不会进入可抢范围。" },
+  { title: "技能认证准入", desc: "陪驾、应急、养护、代理分别校验资质，技能不符不会进入可抢范围。" },
   { title: "信任分门槛", desc: "服务完成后双方互评，评价沉淀为信任分，低分服务者无法通过抢单准入。" },
-  { title: "金额下单确定", desc: "订单在下单时即固定，后续调整只影响新订单，服务完成后按订单确认支付。" },
-  { title: "全程留痕可追溯", desc: "订单号、签到签退时间、服务时长与支付结果均留档，沟通时直接报订单号即可。" },
+  { title: "金额下单即锁定", desc: "订单在下单时固定金额，后续调价只影响新订单，服务完成后按订单确认支付。" },
+  { title: "全程留痕可追溯", desc: "订单号、签到签退时间、服务时长与支付结果均留档，沟通时报订单号即可。" },
 ];
 
 /** 首页服务图标，避免引入图标库。 */
@@ -200,7 +230,7 @@ export default function HomePage() {
             />
             <span className="leading-tight">
               <span className="block text-sm font-bold tracking-tight">即时百分百</span>
-              <span className="block text-[11px] text-muted-foreground">城市即时服务</span>
+              <span className="block text-[11px] text-muted-foreground">网约车 +</span>
             </span>
           </Link>
 
@@ -224,28 +254,28 @@ export default function HomePage() {
           <div className="mx-auto w-full max-w-6xl px-5 py-3.5 text-center">
             <p className="text-base font-medium leading-7 text-foreground sm:text-lg">
               <span className="font-semibold text-primary">《即时》百分百</span>
-              是城市即时服务平台：让即时需求获得即时满足。
+              是网约车 +：在位移之上，叠加技能。
             </p>
             <p className="mt-1 text-base leading-7 text-muted-foreground sm:text-lg">
-              生活、工作与商务全面覆盖
+              一个入口，既叫得到车，也叫得到会处置车的人
             </p>
           </div>
         </div>
 
-        {/* 首屏 */}
-        <section className="relative overflow-hidden">
+        {/* 第一块：网约车 + */}
+        <section id="plus" className="relative scroll-mt-24 overflow-hidden">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(900px_420px_at_15%_-10%,rgba(13,148,136,0.16),transparent_62%)]" />
-          <div className="relative mx-auto grid w-full max-w-6xl items-center gap-10 px-5 py-12 lg:grid-cols-[1.05fr_0.95fr] lg:py-20">
+          <div className="relative mx-auto grid w-full max-w-6xl items-center gap-10 px-5 pb-10 pt-12 lg:grid-cols-[1.05fr_0.95fr] lg:pb-14 lg:pt-20">
             <div>
-              <p className="eyebrow">城市即时服务网络</p>
+              <p className="eyebrow">第一块 · 定位</p>
               <h1 className="mt-3 text-4xl font-black leading-[1.15] tracking-tight sm:text-5xl lg:text-6xl">
-                现在的需求，
+                网约车之上，
                 <br />
-                <span className="text-primary">现在的服务。</span>
+                <span className="text-primary">还有「人」的价值。</span>
               </h1>
               <p className="mt-5 max-w-xl text-base leading-8 text-muted-foreground">
-                陪驾、车辆养护、车业代理，三类服务汇入同一个接单大厅。
-                写下需求，附近有资质的人马上接单；签到计时、服务签退、确认支付，全流程在线留痕。
+                传统网约车交付位移；我们交付「位移 + 技能」。车抵达目的地，人也始终在场——
+                下班叫车，自己开回家；路边抛锚，有人即刻到场。
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -253,16 +283,16 @@ export default function HomePage() {
                   <Link href="/login">立即体验</Link>
                 </Button>
                 <Button asChild size="lg" variant="outline">
-                  <a href="#speed">看看我们怎么做到</a>
+                  <a href="#instant">看三大块如何落地</a>
                 </Button>
               </div>
 
               <div className="mt-8 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
                 {[
-                  { k: "3 类", v: "城市服务" },
+                  { k: "网约车 +", v: "位移之上叠加技能" },
                   { k: "30 / 60 秒", v: "无人接单自动扩圈" },
-                  { k: "实时 + 预约", v: "两种响应方式" },
-                  { k: "全程留痕", v: "订单可追溯" },
+                  { k: "车辆 × 司机 × 技能", v: "三元组合交付" },
+                  { k: "全程留痕", v: "每一单可追溯" },
                 ].map((item) => (
                   <div key={item.v} className="rounded-2xl border border-border/70 bg-card/80 px-3 py-3 shadow-sm">
                     <p className="text-sm font-bold text-primary">{item.k}</p>
@@ -285,32 +315,44 @@ export default function HomePage() {
               <div className="absolute -left-1 top-6 rounded-2xl border border-border/70 bg-card/95 px-3 py-2 text-[11px] shadow-card sm:-left-4">
                 <span className="flex items-center gap-1.5 font-medium">
                   <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                  订单已发布
+                  需求已发布
                 </span>
-                <span className="mt-0.5 block text-muted-foreground">正在通知附近的服务者</span>
+                <span className="mt-0.5 block text-muted-foreground">正在匹配附近具备该技能的人</span>
               </div>
               <div className="absolute -bottom-3 right-1 rounded-2xl border border-border/70 bg-card/95 px-3 py-2 text-[11px] shadow-card sm:right-2">
                 <span className="flex items-center gap-1.5 font-medium">
                   <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                  附近的服务者已收到推送
+                  匹配成功，已接单
                 </span>
                 <span className="mt-0.5 block text-muted-foreground">接单后即可查看距离与联系方式</span>
               </div>
             </div>
           </div>
+
+          {/* 「+」的三层含义 */}
+          <div className="relative mx-auto w-full max-w-6xl px-5 pb-14 lg:pb-20">
+            <div className="grid gap-4 md:grid-cols-3">
+              {PLUS_LAYERS.map((item) => (
+                <div key={item.title} className="surface surface-hover p-5">
+                  <h3 className="text-base font-semibold text-primary">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-7 text-muted-foreground">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
         </section>
 
-        {/* 及时性 */}
-        <section id="speed" className="scroll-mt-24 border-y border-border/60 bg-card/50">
+        {/* 第二块：即时响应 */}
+        <section id="instant" className="scroll-mt-24 border-y border-border/60 bg-card/50">
           <div className="mx-auto w-full max-w-6xl px-5 py-14 lg:py-20">
             <div className="max-w-2xl">
-              <p className="eyebrow">为什么快</p>
+              <p className="eyebrow">第二块 · 即时响应</p>
               <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-                快不是口号，是流程设计出来的
+                下班叫车，自己开回家
               </h2>
               <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                即时服务的难点不在下单，而在「有人马上接」。平台把需求、服务者、资质与履约放进同一套大厅，
-                让距离近、资质对得上的人先看到订单。
+                陪驾不是代驾的替代品，而是「打车 + 练车」的合二为一：省心时有人接手，想练时方向盘在您手里。
+                同样的即时响应，也覆盖爆胎、缺电、无法启动——不让车主在路边苦等。
               </p>
             </div>
 
@@ -342,14 +384,14 @@ export default function HomePage() {
           <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 py-14 lg:grid-cols-2 lg:py-20">
             <div>
               <p className="eyebrow">给用户</p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">马上获得服务</h2>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">让每一次需要，都有人到场</h2>
               <p className="mt-3 text-sm leading-7 text-muted-foreground">
                 不用在四五个 App 之间切换，也不用打电话比价。一个入口选服务、定位置、写备注，
-                剩下的交给抢单大厅。订单页显示还要等多久，司机接单、到达、开始服务都会实时更新。
+                剩下的交给抢单大厅。订单页显示还要等多久，接单、到达、开始服务都会实时更新。
               </p>
               <ul className="mt-6 space-y-3 text-sm">
                 {[
-                  "三类服务一个入口：出行、车辆养护、车业代办",
+                  "一个入口四类服务：陪驾、道路应急、车辆养护、车业代理",
                   "自动定位当前位置，也可在地图上拖动选点",
                   "司机接单前可免费取消",
                   "服务完成后再确认支付，评价直接沉淀为信任分",
@@ -374,15 +416,15 @@ export default function HomePage() {
                   已接单
                 </span>
               </div>
-              <h3 className="mt-3 text-lg font-semibold">车辆养护 · 更换机油</h3>
-              <p className="mt-1 text-xs text-muted-foreground">南山区科技园 · 备注：车停在地面停车场 A 区</p>
+              <h3 className="mt-3 text-lg font-semibold">陪驾 · 下班自己开回家</h3>
+              <p className="mt-1 text-xs text-muted-foreground">福田区车公庙 · 备注：地下车库 B2，白色 SUV</p>
 
               <div className="mt-5 space-y-4 border-l border-dashed border-border pl-4">
                 {[
-                  { title: "需求已发布", desc: "正在通知附近有养护资质的技师", active: true },
-                  { title: "技师已接单", desc: "距离你 1.2 公里，正在赶来的路上", active: true },
-                  { title: "到达签到", desc: "开始计时，服务过程全程留痕", active: false },
-                  { title: "确认支付", desc: "服务完成后由你确认并支付", active: false },
+                  { title: "需求已发布", desc: "正在匹配附近具备陪驾技能的人", active: true },
+                  { title: "陪练已接单", desc: "距离你 1.2 公里，正在赶来的路上", active: true },
+                  { title: "副驾就位", desc: "您握方向盘，全程计时留痕", active: false },
+                  { title: "确认支付", desc: "到家后由您确认并支付", active: false },
                 ].map((node) => (
                   <div key={node.title} className="relative">
                     <span
@@ -416,9 +458,9 @@ export default function HomePage() {
                 </span>
               </div>
               {[
-                { name: "车辆养护 · 更换机油", meta: "距我 0.8 公里 · 已认证车辆养护" },
+                { name: "陪驾 · 下班自己开回家", meta: "距我 0.8 公里 · 已认证陪驾技能" },
+                { name: "道路应急 · 搭电启动", meta: "距我 1.6 公里 · 已认证应急技能" },
                 { name: "车业代理 · 代理年检", meta: "距我 2.4 公里 · 明天到期" },
-                { name: "陪驾 · 实时", meta: "距我 3.1 公里 · 经济型" },
               ].map((order) => (
                 <div key={order.name} className="mt-3 rounded-xl border border-border/70 bg-background px-3 py-3">
                   <div className="flex items-center justify-between">
@@ -429,22 +471,21 @@ export default function HomePage() {
                 </div>
               ))}
               <p className="mt-4 text-[11px] text-muted-foreground">
-                自己抢到的单与他人抢走的单分别标识，避免重复点击。
+                技能就是接单的边界：您勾选哪些技能，大厅就推送哪些订单。
               </p>
             </div>
 
             <div className="order-1 lg:order-2">
               <p className="eyebrow">给司机</p>
               <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-                一个大厅，接三类订单
+                技能越多，路越不空
               </h2>
               <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                只会开车，可以接陪驾；有车辆养护或车业代理资质，就能看到对应品类的订单。
-                品类越多，空驶越少，收入来源也越稳。
+                会开车，就能接陪驾；再考一门技能，就能接应急、养护或代办。技能与您绑定，收入来源与您一起生长。
               </p>
               <ul className="mt-6 space-y-3 text-sm">
                 {[
-                  "按资质开通品类：教练、车辆养护、车业代理分别校验",
+                  "技能自主勾选：陪驾、应急、养护、代理各自独立开通",
                   "新单弹窗、提示音与语音播报，忙时也不漏单",
                   "列表与地图双视图，先看距离再决定接不接",
                   "收入清单逐单可查，金额与分账结果回写订单",
@@ -468,10 +509,10 @@ export default function HomePage() {
         {/* 服务矩阵 */}
         <section className="mx-auto w-full max-w-6xl px-5 py-14 lg:py-20">
           <div className="max-w-2xl">
-            <p className="eyebrow">服务矩阵</p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">三类服务，一个入口</h2>
+            <p className="eyebrow">第二块 · 服务矩阵</p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">四类服务，一张技能网</h2>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">
-              品类不同，履约方式不同；抢单、签到、计时、结算的体验一致。
+              业务不同，履约方式不同；抢单、签到、计时、结算的体验一致。
             </p>
           </div>
 
@@ -492,9 +533,9 @@ export default function HomePage() {
             ))}
             <div className="flex flex-col justify-between rounded-2xl border border-dashed border-primary/30 bg-primary/5 p-5">
               <div>
-                <h3 className="text-base font-semibold text-primary">持续接入新品类</h3>
+                <h3 className="text-base font-semibold text-primary">技能上架，业务即生长</h3>
                 <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                  新增品类是目录与规则配置，不需要重建一套下单与结算系统。
+                  新增业务是一次技能认证与目录上架，不需要重建一套下单与结算系统。
                 </p>
               </div>
               <Link href="/login" className="mt-4 text-sm font-medium text-primary hover:underline">
@@ -505,7 +546,7 @@ export default function HomePage() {
         </section>
 
         {/* 信任 */}
-        <section className="border-y border-border/60 bg-card/50">
+        <section id="trust" className="scroll-mt-24 border-y border-border/60 bg-card/50">
           <div className="mx-auto w-full max-w-6xl px-5 py-14 lg:py-20">
             <div className="max-w-2xl">
               <p className="eyebrow">信任与安全</p>
@@ -522,40 +563,55 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 投资者 */}
-        <section id="investor" className="scroll-mt-24">
+        {/* 第三块：车辆 + 司机 + 技能 */}
+        <section id="moat" className="scroll-mt-24">
           <div className="mx-auto w-full max-w-6xl px-5 py-14 lg:py-20">
             <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr]">
               <div>
-                <p className="eyebrow">给投资者</p>
+                <p className="eyebrow">第三块 · 结构</p>
                 <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-                  不是又一个单品类 App，
+                  车辆 + 司机 + 技能，
                   <br />
-                  而是城市即时服务的履约层
+                  一条不必焦虑自动驾驶的路径
                 </h2>
                 <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                  陪驾验证密度与信任，车辆养护与车业代理拉高复购。任务、资源、交易、信任、治理五类对象跨品类复用，
-                  新增品类是配置工作，不是重写系统。
+                  自动驾驶回答的是「如何从 A 到 B」，回答不了「这台车今天需要人做什么」。
+                  爆胎、缺电、无法启动、年检、练手——这些都必须有人到场。
                 </p>
                 <p className="mt-4 text-sm leading-7 text-muted-foreground">
-                  当前工程闭环已跑通：下单、抢单准入、签到签退、客户确认支付、分账与退款均有自动化测试覆盖。
-                  下一步的关键不是继续堆功能，而是用一座城的密度数据验证单位经济。
+                  所以我们把业务建在三个不会被算法替代的要素上：车辆是资产，司机是运力，技能是接口。
+                  技能与人绑定，业务就能随时增加新的类型，而不必重新搭建一门生意。
                 </p>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                {[
-                  { title: "对象化内核", desc: "任务、资源、交易、信任、治理跨品类共用，扩张边际成本递减。" },
-                  { title: "规则中心", desc: "准入、超时、扩圈、取消与结算策略在线调整并留痕，运营策略不依赖发版。" },
-                  { title: "资质与信任资产", desc: "按品类资质准入 + 三维评价 + 信任分门槛，形成可迁移的服务者信用档案。" },
-                  { title: "单城验证再复制", desc: "先把核心区域做密，再按「规则 + 资质 + 本地供给」复制到新城市。" },
-                ].map((item) => (
+                {TRINITY.map((item) => (
                   <div key={item.title} className="surface p-5">
                     <h3 className="text-sm font-semibold">{item.title}</h3>
                     <p className="mt-2 text-sm leading-7 text-muted-foreground">{item.desc}</p>
                   </div>
                 ))}
+                <div className="rounded-2xl border border-dashed border-primary/30 bg-primary/5 p-5">
+                  <h3 className="text-sm font-semibold text-primary">为什么不必焦虑</h3>
+                  <p className="mt-2 text-sm leading-7 text-muted-foreground">
+                    算法能取代驾驶，取代不了「有人到场处置」。我们经营的是到场能力。
+                  </p>
+                </div>
               </div>
+            </div>
+
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                { title: "对象化内核", desc: "任务、资源、交易、信任、治理跨业务共用，扩张边际成本递减。" },
+                { title: "规则中心", desc: "准入、超时、扩圈、取消与结算策略在线调整并留痕，运营策略不依赖发版。" },
+                { title: "技能即资产", desc: "按技能资质准入 + 三维评价 + 信任分门槛，形成可迁移的服务者信用档案。" },
+                { title: "单城验证再复制", desc: "先把核心区域做密，再按「规则 + 技能 + 本地供给」复制到新城市。" },
+              ].map((item) => (
+                <div key={item.title} className="surface p-5">
+                  <h3 className="text-sm font-semibold">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-7 text-muted-foreground">{item.desc}</p>
+                </div>
+              ))}
             </div>
           </div>
         </section>
@@ -567,13 +623,13 @@ export default function HomePage() {
               <div>
                 <p className="eyebrow">给开发者</p>
                 <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-                  换一座城、换一个行业，
+                  换一座城、换一门技能，
                   <br />
-                  不用重写一套系统
+                  不必重写一套系统
                 </h2>
                 <p className="mt-3 text-sm leading-7 text-muted-foreground">
-                  七层协议栈 + 插件清单：任务、资源、匹配、交易、信任、智能、治理都是内核能力。
-                  新品类是目录与规则配置，新行业是一个插件；B2C 下单到结算的闭环开箱即用。
+                  七层协议栈 + 插件清单：任务、资源、匹配、交易、信任、智能、治理皆为内核能力。
+                  新业务是技能目录的一次上架，新行业是一个插件；B2C 下单到结算的闭环开箱即用。
                 </p>
 
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -581,7 +637,7 @@ export default function HomePage() {
                     "L1–L7 分层内核，行业差异下沉到插件",
                     "同一套下单 → 抢单 → 履约 → 支付 → 评价链路",
                     "服务目录、超时策略、计价均为单一事实源",
-                    "规则表达式与资质准入可在线配置",
+                    "规则表达式与技能准入可在线配置",
                   ].map((item) => (
                     <div key={item} className="rounded-2xl border border-border/70 bg-background px-4 py-3 text-xs leading-6 text-muted-foreground">
                       {item}
@@ -601,7 +657,7 @@ export default function HomePage() {
                   <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
                   <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
                   <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
-                  <span className="ml-2 text-[11px] text-white/50">plugin.json / 接入一个新行业</span>
+                  <span className="ml-2 text-[11px] text-white/50">plugin.json / 接入一门新技能</span>
                 </div>
                 <pre className="overflow-x-auto px-4 py-4 text-[11px] leading-6 text-teal-100">
 {`{
@@ -609,7 +665,7 @@ export default function HomePage() {
   "domain": "escort",
   "task_types": ["escort_driving.tasks.EscortTask"],
   "resource_types": ["escort_driving.resources.CoachResource"],
-  "services": "escort_driving.services:OFFERINGS",
+  "skills": "escort_driving.services:OFFERINGS",
   "cancel_policy": "escort_driving.cancel_policy:RULES"
 }`}
                 </pre>
@@ -634,9 +690,9 @@ export default function HomePage() {
               height={72}
               className="relative mx-auto h-16 w-16 rounded-2xl object-cover ring-4 ring-white/25"
             />
-            <h2 className="relative mt-5 text-2xl font-bold sm:text-3xl">现在需要，就现在出发</h2>
+            <h2 className="relative mt-5 text-2xl font-bold sm:text-3xl">现在需要，现在就有人到场</h2>
             <p className="relative mx-auto mt-3 max-w-xl text-sm leading-7 text-white/80">
-              三类城市服务，一个入口。写下需求，附近有资质的人马上接单。
+              一个入口，四类服务，一张技能网。写下需求，附近具备对应技能的人即刻接单。
             </p>
             <div className="relative mt-7 flex justify-center">
               <Button asChild size="lg" className="bg-white text-primary hover:bg-white/90">
@@ -661,7 +717,7 @@ export default function HomePage() {
               <div>
                 <p className="text-sm font-bold">即时百分百</p>
                 <p className="mt-1 max-w-xs text-xs leading-6 text-muted-foreground">
-                  城市即时服务平台：让每一次「现在就要」，都能就近被接住。
+                  网约车 + 技能：让每一次「现在就要」，都有人即时到场。
                 </p>
               </div>
             </div>
