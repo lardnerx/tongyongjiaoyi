@@ -227,15 +227,27 @@ export default function AdminServicesPage() {
                       编辑
                     </Button>
                     {item.enabled ? (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-red-500 hover:bg-red-50 hover:text-red-600"
-                        onClick={() => handleDelete(item)}
-                        disabled={removeMutation.isPending}
-                      >
-                        删除
-                      </Button>
+                      <>
+                        {!item.visible && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => restoreMutation.mutate(item.code)}
+                            disabled={restoreMutation.isPending}
+                          >
+                            上架展示
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-red-500 hover:bg-red-50 hover:text-red-600"
+                          onClick={() => handleDelete(item)}
+                          disabled={removeMutation.isPending}
+                        >
+                          删除
+                        </Button>
+                      </>
                     ) : (
                       <Button
                         size="sm"

@@ -21,7 +21,14 @@ CATALOG_CATEGORY = "escort.service"
 CATALOG_DESCRIPTION = "服务类型目录（名称、服务项目、价格、上架状态）"
 
 # 前台默认展示的品类：其余品类保留可下单能力（兼容旧入口与历史订单），但不在用户端展示
-_VISIBLE_BY_DEFAULT = {"vehicle_care", "vehicle_agency"}
+# 应急三件套（补胎/搭电/充电）默认上架，首页与下单页同源展示
+_VISIBLE_BY_DEFAULT = {
+    "tire",
+    "jump_start",
+    "charge",
+    "vehicle_care",
+    "vehicle_agency",
+}
 
 _QUANTITY_MODES = ("fixed", "hours", "minutes")
 
