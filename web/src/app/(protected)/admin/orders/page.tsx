@@ -10,6 +10,7 @@ import {
   formatOrderAmount,
   formatOrderNo,
   formatOrderSpec,
+  orderTypeName,
   type OrderInfo,
 } from "@/types/escort";
 
@@ -241,6 +242,7 @@ export default function AdminOrdersPage() {
                       order.assigned_resource_id ||
                       "待接单"}
                   </span>
+                  <span>类型：{orderTypeName(order)}</span>
                   <span>
                     {order.order_type === "SCHEDULED" ? "预约单" : "实时单"}
                   </span>
@@ -317,8 +319,9 @@ export default function AdminOrdersPage() {
             <div className="space-y-1.5 text-sm">
               <DetailRow label="服务规格" value={formatOrderSpec(detail)} />
               <DetailRow label="订单金额" value={formatOrderAmount(detail)} />
+              <DetailRow label="订单类型" value={orderTypeName(detail)} />
               <DetailRow
-                label="订单类型"
+                label="服务方式"
                 value={detail.order_type === "SCHEDULED" ? "预约单" : "实时单"}
               />
               {detail.scheduled_at && (

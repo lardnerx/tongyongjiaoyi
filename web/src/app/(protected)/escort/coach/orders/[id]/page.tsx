@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client";
 import { playSuccessTone, speak } from "@/lib/notification-sound";
 import type { OrderStatus } from "@/types/escort";
-import { formatOrderSpec } from "@/types/escort";
+import { formatOrderSpec, orderTypeName } from "@/types/escort";
 
 export default function CoachOrderDetailPage() {
   const params = useParams();
@@ -108,7 +108,11 @@ export default function CoachOrderDetailPage() {
 
         <div className="bg-white rounded-lg border p-4 space-y-2">
           <div className="flex justify-between">
-            <span className="text-gray-500">类型</span>
+            <span className="text-gray-500">订单类型</span>
+            <span className="font-medium">{orderTypeName(order)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-500">服务方式</span>
             <span>{isScheduled ? "预约单" : "实时单"}</span>
           </div>
           <div className="flex justify-between">

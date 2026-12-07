@@ -23,6 +23,7 @@ import {
   formatOrderSpec,
   formatServiceSpec,
   isServiceOrder,
+  orderTypeName,
   unitPriceOfOrderType,
 } from "@/types/escort";
 
@@ -150,7 +151,11 @@ export default function StudentOrderDetailPage() {
             <OrderStatusBadge status={currentStatus as OrderStatus} />
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-500">类型</span>
+            <span className="text-gray-500">订单类型</span>
+            <span className="font-medium">{orderTypeName(order)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-500">服务方式</span>
             <span>{isScheduled ? "预约单" : "实时单"}</span>
           </div>
           <div className="flex justify-between gap-4">
@@ -192,7 +197,7 @@ export default function StudentOrderDetailPage() {
           {order.assigned_resource_id && (
             <div className="flex justify-between">
               <span className="text-gray-500">司机</span>
-              <span>{order.assigned_resource_id}</span>
+              <span>{order.assigned_resource_name || "已接单司机"}</span>
             </div>
           )}
           {deal && (
