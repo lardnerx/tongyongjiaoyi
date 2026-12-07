@@ -10,7 +10,7 @@ from typing import Any
 
 import jwt as pyjwt
 from fastapi import APIRouter, Depends, Request, UploadFile, File
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from umcp_core.core.base import User
 from umcp_core.core.domain import Credential
@@ -20,7 +20,9 @@ from umcp_core.transport.auth import JwtService, user_from_claims
 from umcp_core.transport.errors import (
     IllegalStateError,
     InvalidCredentialError,
+    NotFoundError,
     PermissionDeniedError,
+    ValidationError,
 )
 from umcp_core.transport.schemas import Envelope, ok
 
@@ -80,6 +82,12 @@ class UserInfo(BaseModel):
     roles: list[str]
     active_role: str | None
     avatar_url: str | None = None
+
+
+class UpdateProfileRequest(BaseModel):
+    """修改个人资料请求（当前仅支持昵称）。"""
+
+    name: str = Field(default="", max_length=40)
 
 
 class ChangePasswordRequest(BaseModel):
@@ -191,21 +199,64 @@ async def logout(
     return ok(message="已登出")
 
 
-@router.get("/me", response_model=Envelope[UserInfo])
-async def me(current_user: User = Depends(get_current_user)) -> Envelope[UserInfo]:
-    """返回当前用户信息。"""
-    roles = list(current_user.roles.keys())
-    active = current_user.active_role.role_type if current_user.active_role else None
-    avatar_url = current_user.metadata.get("avatar_url") if current_user.metadata else None
-    logger.info("查询用户信息 user_id=%s avatar_url=%s", current_user.user_id, avatar_url)
-    info = UserInfo(
-        user_id=current_user.user_id,
-        name=current_user.name,
+def _current_user_info(user: User) -> UserInfo:
+    """当前用户信息（昵称、角色、头像）。"""
+    roles = list(user.roles.keys())
+    active = user.active_role.role_type if user.active_role else None
+    avatar_url = user.metadata.get("avatar_url") if user.metadata else None
+    return UserInfo(
+        user_id=user.user_id,
+        name=user.name,
         roles=roles,
         active_role=active,
         avatar_url=avatar_url,
     )
-    return ok(info)
+
+
+def _load_user(server: UMCPServer, current_user: User) -> User:
+    """优先取仓储中的最新用户资料（改名后 token 内仍是旧昵称）。"""
+    if server.user_repo is not None:
+        stored = server.user_repo.find_by_id(current_user.user_id)
+        if stored is not None:
+            return stored
+    return current_user
+
+
+@router.get("/me", response_model=Envelope[UserInfo])
+async def me(
+    current_user: User = Depends(get_current_user),
+    server: UMCPServer = Depends(get_server),
+) -> Envelope[UserInfo]:
+    """返回当前用户信息。"""
+    user = _load_user(server, current_user)
+    return ok(_current_user_info(user))
+
+
+@router.put("/me", response_model=Envelope[UserInfo])
+async def update_me(
+    req: UpdateProfileRequest,
+    current_user: User = Depends(get_current_user),
+    server: UMCPServer = Depends(get_server),
+) -> Envelope[UserInfo]:
+    """修改当前用户昵称（订单详情等处展示的名称）。"""
+    name = req.name.strip()
+    if not name:
+        raise ValidationError(message="昵称不能为空")
+    if server.user_repo is None:
+        raise IllegalStateError(message="用户仓储未注册")
+    user = server.user_repo.find_by_id(current_user.user_id)
+    if user is None:
+        raise NotFoundError(message="用户不存在")
+    user.name = name
+    server.user_repo.save(user)
+    # 清除认证缓存，避免下次登录仍拿到旧昵称
+    provider = getattr(server, "auth_provider", None)
+    invalidate = getattr(provider, "invalidate", None)
+    phone = (user.metadata or {}).get("phone")
+    if phone and callable(invalidate):
+        invalidate(str(phone))
+    logger.info("用户修改昵称 user_id=%s name=%s", user.user_id, name)
+    return ok(_current_user_info(user))
 
 
 class SwitchRoleRequest(BaseModel):

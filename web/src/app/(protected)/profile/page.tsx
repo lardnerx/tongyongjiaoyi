@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/lib/auth-store";
@@ -8,6 +9,7 @@ import AvatarUpload from "@/components/avatar-upload";
 import CoachBusinessPreferences from "@/components/coach-business-preferences";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 
 const ROLE_LABELS: Record<string, string> = {
   demander: "客户（会员）",
@@ -36,6 +38,32 @@ export default function ProfilePage() {
     enabled: activeRole === "supplier" && !!user?.user_id,
     staleTime: 0,
   });
+
+  // 昵称编辑：订单详情等处展示的是这里保存的名称
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  const [nameError, setNameError] = useState("");
+
+  const handleSaveName = async () => {
+    const name = nameDraft.trim();
+    if (!name) {
+      setNameError("昵称不能为空");
+      return;
+    }
+    setSavingName(true);
+    setNameError("");
+    try {
+      type T = import("@/types/api").UserInfo;
+      const userInfo = await apiClient.put<T>("/auth/me", { name });
+      if (userInfo) setUser(userInfo);
+      setEditingName(false);
+    } catch (error) {
+      setNameError(error instanceof Error ? error.message : "保存失败，请重试");
+    } finally {
+      setSavingName(false);
+    }
+  };
 
   const handleLogout = async () => {
     try {
@@ -164,10 +192,55 @@ export default function ProfilePage() {
               <span className="text-gray-500">用户 ID</span>
               <span className="font-mono text-sm">{user?.user_id}</span>
             </div>
-            <div className="flex justify-between border-b pb-2">
-              <span className="text-gray-500">昵称</span>
-              <span>{user?.name}</span>
+            <div className="flex items-center justify-between gap-3 border-b pb-2">
+              <span className="shrink-0 text-gray-500">昵称</span>
+              {editingName ? (
+                <div className="flex flex-1 items-center justify-end gap-2">
+                  <Input
+                    aria-label="昵称"
+                    value={nameDraft}
+                    maxLength={40}
+                    autoFocus
+                    onChange={(e) => setNameDraft(e.target.value)}
+                    className="h-9 min-w-0 flex-1"
+                  />
+                  <Button
+                    size="sm"
+                    onClick={handleSaveName}
+                    disabled={savingName}
+                  >
+                    {savingName ? "保存中" : "保存"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={savingName}
+                    onClick={() => {
+                      setEditingName(false);
+                      setNameError("");
+                    }}
+                  >
+                    取消
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <span>{user?.name || "未设置"}</span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setNameDraft(user?.name || "");
+                      setNameError("");
+                      setEditingName(true);
+                    }}
+                  >
+                    修改
+                  </Button>
+                </div>
+              )}
             </div>
+            {nameError && <p className="text-xs text-red-500">{nameError}</p>}
             <div className="flex justify-between border-b pb-2">
               <span className="text-gray-500">角色</span>
               <div className="flex gap-1">
