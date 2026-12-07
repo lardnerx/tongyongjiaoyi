@@ -19,9 +19,10 @@ import { Button } from "@/components/ui/button";
 import type { OrderInfo } from "@/types/escort";
 import {
   formatOrderAmount,
+  formatOrderDetail,
   formatOrderNo,
-  formatOrderSpec,
   isServiceOrder,
+  orderTypeName,
 } from "@/types/escort";
 
 interface OrderWithLocation extends OrderInfo {
@@ -260,7 +261,7 @@ export default function CoachHallPage() {
         id: o.task_id,
         lat: o.origin_lat!,
         lng: o.origin_lng!,
-        label: `${formatOrderSpec(o)}${
+        label: `${orderTypeName(o)} · ${formatOrderDetail(o)}${
           distance != null ? ` · ${distance.toFixed(1)}km` : ""
         }`,
       };
@@ -340,11 +341,11 @@ export default function CoachHallPage() {
                     : "新订单"}
                 </p>
                 <p className="mt-1 truncate text-sm font-medium text-gray-800">
-                  {isServiceOrder(orderToast.order) ? "服务地点" : "起点"}：
-                  {orderToast.order.origin_address || "未提供"}
+                  {orderTypeName(orderToast.order)} ·{" "}
+                  {orderToast.order.origin_address || "地点未提供"}
                 </p>
                 <p className="mt-0.5 text-sm text-gray-500">
-                  {formatOrderSpec(orderToast.order)} ·{" "}
+                  {formatOrderDetail(orderToast.order)} ·{" "}
                   {formatOrderAmount(orderToast.order)}
                 </p>
               </div>
@@ -400,8 +401,8 @@ export default function CoachHallPage() {
                   <span className="text-[11px] text-gray-400">
                     订单 {formatOrderNo(order.order_no, order.task_id)}
                   </span>
-                  <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
-                    {formatOrderSpec(order)}
+                  <span className="shrink-0 rounded-full bg-primary px-2.5 py-1 text-[11px] font-semibold text-white">
+                    {orderTypeName(order)}
                   </span>
                 </div>
                 <p className="text-sm font-medium text-gray-800">
@@ -417,11 +418,7 @@ export default function CoachHallPage() {
                   </p>
                 )}
                 <div className="flex justify-between text-sm text-gray-600">
-                  <span>
-                    {isServiceOrder(order)
-                      ? "应急服务"
-                      : `时长：${order.duration_hours} 小时`}
-                  </span>
+                  <span>{formatOrderDetail(order)}</span>
                   <span>预估：{formatOrderAmount(order)}</span>
                 </div>
                 <div className="flex items-center justify-between rounded-xl bg-gray-50 px-3 py-2 text-xs text-gray-500">
@@ -502,7 +499,10 @@ export default function CoachHallPage() {
                     </span>
                   </div>
                   <p className="text-sm">
-                    {formatOrderSpec(order)} · {formatOrderAmount(order)}
+                    <span className="font-medium text-gray-800">
+                      {orderTypeName(order)}
+                    </span>{" "}
+                    · {formatOrderDetail(order)} · {formatOrderAmount(order)}
                   </p>
                   <p className="text-xs text-gray-400">
                     {claimedAt

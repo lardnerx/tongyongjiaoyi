@@ -7,7 +7,11 @@ import { useAuthStore } from "@/lib/auth-store";
 import { OrderStatusBadge } from "@/components/order-status-badge";
 import { Button } from "@/components/ui/button";
 import type { OrderInfo } from "@/types/escort";
-import { formatOrderNo, formatOrderSpec } from "@/types/escort";
+import {
+  formatOrderDetail,
+  formatOrderNo,
+  orderTypeName,
+} from "@/types/escort";
 
 export default function CoachOrdersPage() {
   const router = useRouter();
@@ -56,7 +60,12 @@ export default function CoachOrdersPage() {
                   }
                 />
               </div>
-              <p className="text-sm">{formatOrderSpec(order)}</p>
+              <p className="text-sm">
+                <span className="font-medium text-gray-800">
+                  {orderTypeName(order)}
+                </span>{" "}
+                · {formatOrderDetail(order)}
+              </p>
               <p className="mt-1 text-xs text-gray-500">
                 客户：{order.demander_name || "未命名客户"}
               </p>

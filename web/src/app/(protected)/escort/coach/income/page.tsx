@@ -6,7 +6,11 @@ import { apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/lib/auth-store";
 import { Button } from "@/components/ui/button";
 import type { OrderInfo } from "@/types/escort";
-import { formatOrderNo, formatOrderSpec } from "@/types/escort";
+import {
+  formatOrderDetail,
+  formatOrderNo,
+  orderTypeName,
+} from "@/types/escort";
 
 /** 时间字符串格式化（空值返回「—」）。 */
 function formatTime(value: string | null | undefined): string {
@@ -84,7 +88,9 @@ export default function CoachIncomePage() {
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">订单内容</span>
-                <span>{formatOrderSpec(order)}</span>
+                <span>
+                  {orderTypeName(order)} · {formatOrderDetail(order)}
+                </span>
               </div>
               <div className="flex justify-between gap-4 text-sm">
                 <span className="shrink-0 text-gray-500">上车地点</span>

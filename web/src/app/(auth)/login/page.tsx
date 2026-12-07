@@ -51,8 +51,14 @@ export default function LoginPage() {
       const userInfo = await apiClient.get<UserInfo>("/auth/me");
       setUser(userInfo);
 
-      // 3. 管理员进入工作台（后台入口在此），普通用户进入服务列表
-      router.push(userInfo.roles?.includes("admin") ? "/dashboard" : "/services");
+      // 3. 管理员进入工作台，司机直接进接单大厅，客户进入服务列表
+      router.push(
+        userInfo.roles?.includes("admin")
+          ? "/dashboard"
+          : userInfo.active_role === "supplier"
+            ? "/escort/coach"
+            : "/services"
+      );
     } catch (err) {
       // 1001 为无效凭据（手机号未注册或密码错误），统一提示，避免账号枚举
       if (err instanceof ApiError && err.code === 1001) {

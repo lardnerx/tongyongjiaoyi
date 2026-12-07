@@ -33,9 +33,19 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // 已登录访问登录页 → 跳服务列表（首页保持可访问，便于查看介绍后再进入体验）
+  const isSupplier = activeRole === "supplier";
+
+  // 已登录访问登录页 → 司机进接单大厅，客户进服务列表
+  // （首页保持可访问，便于查看介绍后再进入体验）
   if (authToken && isPublicPath && !isHome) {
-    return NextResponse.redirect(new URL("/services", request.url));
+    return NextResponse.redirect(
+      new URL(isSupplier ? "/escort/coach" : "/services", request.url)
+    );
+  }
+
+  // 司机不使用服务页：所有可接订单统一在接单大厅展示
+  if (authToken && isSupplier && pathname === "/services") {
+    return NextResponse.redirect(new URL("/escort/coach", request.url));
   }
 
   // 角色守卫：学员不能访问教练页面，教练不能访问学员页面

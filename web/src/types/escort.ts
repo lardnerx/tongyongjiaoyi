@@ -61,6 +61,21 @@ export function formatServiceSpec(order: {
   return `${name}${item} · ${quantity} ${serviceUnitOf(order)}`;
 }
 
+/** 订单类型名称：陪驾单显示「陪驾」，服务单显示具体服务名（补胎/车辆养护等）。 */
+export function orderTypeName(order: OrderInfo): string {
+  if (isServiceOrder(order)) return order.service_name || "服务";
+  return "陪驾";
+}
+
+/** 订单明细（不含类型名）：陪驾显示实时/预约与时长，服务单显示项目与数量。 */
+export function formatOrderDetail(order: OrderInfo): string {
+  if (isServiceOrder(order)) {
+    const item = order.service_item ? `${order.service_item} · ` : "";
+    return `${item}${order.service_quantity ?? 1} ${serviceUnitOf(order)}`;
+  }
+  return `${orderTypeLabel(order.order_type)} · ${order.duration_hours} 小时`;
+}
+
 /** 订单规格：服务单显示服务项目，陪驾单显示计价方式与时长。 */
 export function formatOrderSpec(order: OrderInfo): string {
   if (isServiceOrder(order)) return formatServiceSpec(order);
