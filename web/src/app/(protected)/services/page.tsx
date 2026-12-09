@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useAuthStore } from "@/lib/auth-store";
 import { useServiceCatalog } from "@/hooks/use-service-catalog";
+import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -250,6 +251,9 @@ export default function ServicesPage() {
             退出登录
           </Button>
         </div>
+
+        {/* 合规信息：协议入口、联系方式与 ICP 备案号（与登录页一致） */}
+        <SiteFooter />
       </div>
     </div>
   );

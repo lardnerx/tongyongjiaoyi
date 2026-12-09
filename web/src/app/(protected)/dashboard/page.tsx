@@ -2,6 +2,7 @@
 
 import { useAuthStore } from "@/lib/auth-store";
 import { apiClient } from "@/lib/api-client";
+import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
@@ -388,6 +389,9 @@ export default function DashboardPage() {
         >
           退出登录
         </Button>
+
+        {/* 合规信息：协议入口、联系方式与 ICP 备案号（与登录页一致） */}
+        <SiteFooter />
       </div>
     </div>
   );
