@@ -19,6 +19,7 @@ class TaskStatus:
     PUBLISHED = "published"
     MATCHING = "matching"
     ASSIGNED = "assigned"
+    ARRIVED = "arrived"
     IN_PROGRESS = "in_progress"
     COMPLETED = "completed"
     CANCELLED = "cancelled"
@@ -28,6 +29,7 @@ class TaskStatus:
         PUBLISHED,
         MATCHING,
         ASSIGNED,
+        ARRIVED,
         IN_PROGRESS,
         COMPLETED,
         CANCELLED,
@@ -41,7 +43,8 @@ class TaskStatus:
 class Task(ABC):
     """任务根抽象基类。
 
-    生命周期状态机：DRAFT → PUBLISHED → MATCHING → ASSIGNED → IN_PROGRESS → COMPLETED
+    生命周期状态机：DRAFT → PUBLISHED → MATCHING → ASSIGNED → ARRIVED →
+    IN_PROGRESS → COMPLETED；ARRIVED 可省略（司机可直接开始服务）。
     任意非终态可 → CANCELLED。
     """
 
@@ -121,6 +124,10 @@ class Task(ABC):
     def start_execution(self) -> None:
         """开始执行。"""
         self._transition(TaskStatus.IN_PROGRESS)
+
+    def mark_arrived(self) -> None:
+        """司机到达服务地点（指派后、开始服务前）。"""
+        self._transition(TaskStatus.ARRIVED)
 
     def _transition(self, new_status: str) -> None:
         from umcp_core.fsm.task_fsm import TaskStateMachine

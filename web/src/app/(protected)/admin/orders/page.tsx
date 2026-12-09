@@ -35,6 +35,7 @@ const STATUS_LABELS: Record<string, string> = {
   published: "待接单",
   matching: "匹配中",
   assigned: "已接单",
+  arrived: "已到达",
   in_progress: "服务中",
   completed: "已完成",
   cancelled: "已取消",
@@ -45,6 +46,7 @@ const STATUS_TONES: Record<string, string> = {
   published: "bg-amber-50 text-amber-600",
   matching: "bg-sky-50 text-sky-600",
   assigned: "bg-blue-50 text-blue-600",
+  arrived: "bg-sky-50 text-sky-600",
   in_progress: "bg-indigo-50 text-indigo-600",
   completed: "bg-green-50 text-green-600",
   cancelled: "bg-gray-100 text-gray-400",
@@ -54,13 +56,14 @@ const STATUS_FILTERS = [
   { value: "", label: "全部" },
   { value: "published", label: "待接单" },
   { value: "assigned", label: "已接单" },
+  { value: "arrived", label: "已到达" },
   { value: "in_progress", label: "服务中" },
   { value: "completed", label: "已完成" },
   { value: "cancelled", label: "已取消" },
 ];
 
 const PAGE_SIZE = 20;
-const CANCELLABLE = new Set(["draft", "published", "matching", "assigned"]);
+const CANCELLABLE = new Set(["draft", "published", "matching", "assigned", "arrived"]);
 
 function formatTime(value?: string | null): string {
   return value ? new Date(value).toLocaleString("zh-CN") : "—";

@@ -130,6 +130,41 @@ def test_check_in_transitions_to_in_progress(client_and_server):
     assert resp.json()["data"]["status"] == "in_progress"
 
 
+def test_arrive_transitions_to_arrived(client_and_server):
+    """司机点击已到达：状态变为 arrived，客户订单同步可见，随后仍可开始服务。"""
+    client, server = client_and_server
+    task_id = _create_order(client, server)
+    client.post(
+        f"/api/v1/escort/orders/{task_id}/claim",
+        json={"coach_id": "coach_1"},
+        headers=_auth_headers(server, "coach_1", roles=["supplier"]),
+    )
+    resp = client.post(
+        f"/api/v1/escort/orders/{task_id}/arrive",
+        json={"coach_id": "coach_1", "lat": 39.9, "lng": 116.4},
+        headers=_auth_headers(server, "coach_1", roles=["supplier"]),
+    )
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert data["status"] == "arrived"
+    assert data["arrived_at"]
+
+    # 客户侧订单详情同步显示「已到达」
+    detail = client.get(
+        f"/api/v1/escort/orders/{task_id}",
+        headers=_auth_headers(server, "u1"),
+    )
+    assert detail.json()["data"]["status"] == "arrived"
+
+    # 到达后仍可开始服务
+    check_in = client.post(
+        f"/api/v1/escort/orders/{task_id}/check-in",
+        json={"coach_id": "coach_1", "lat": 39.9, "lng": 116.4},
+        headers=_auth_headers(server, "coach_1", roles=["supplier"]),
+    )
+    assert check_in.json()["data"]["status"] == "in_progress"
+
+
 def test_check_out_transitions_to_completed(client_and_server):
     """教练签退，状态变为 completed。"""
     client, server = client_and_server

@@ -22,6 +22,7 @@ _ORDER_STATUSES = (
     "published",
     "matching",
     "assigned",
+    "arrived",
     "in_progress",
     "completed",
     "cancelled",

@@ -131,3 +131,6 @@ web/src/app/(protected)/admin/account/page.tsx
 web/src/components/rule-edit-dialog.tsx
 web/src/lib/rule-meta.ts
 plugins/escort_driving/scoring.py
+src/umcp_core/core/task.py
+src/umcp_core/events/types.py
+src/umcp_core/fsm/task_fsm.py

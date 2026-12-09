@@ -105,6 +105,7 @@ class OrderInfo(BaseModel):
     deal_id: str | None = None
     cancel_penalty: float = 0.0
     created_at: str | None = None
+    arrived_at: str | None = None
     check_in_at: str | None = None
     check_out_at: str | None = None
     customer_confirmed_at: str | None = None
@@ -468,7 +469,7 @@ def apply_check_in(
     if task is not None:
         if task.status == TaskStatus.IN_PROGRESS:
             pass
-        elif task.status == TaskStatus.ASSIGNED:
+        elif task.status in (TaskStatus.ASSIGNED, TaskStatus.ARRIVED):
             task.bind_event_bus(server.event_bus)
             try:
                 task.start_execution()
@@ -496,6 +497,46 @@ def apply_check_in(
                 },
             )
         )
+
+
+def apply_arrive(
+    server: Any,
+    task: Any | None,
+    coach_id: str = "",
+    lat: float | None = None,
+    lng: float | None = None,
+) -> None:
+    """到达服务地点：Task assigned → arrived，并记录到达时间。
+
+    重复到达幂等（网络重试不报错）；已开始服务/已完成/已取消的订单不允许再标记。
+    """
+    if task is None:
+        return
+    if task.status == TaskStatus.ARRIVED:
+        return
+    if task.status != TaskStatus.ASSIGNED:
+        raise IllegalStateError(message=f"订单状态 {task.status} 不允许标记到达")
+    task.bind_event_bus(server.event_bus)
+    try:
+        task.mark_arrived()
+    except (RuntimeError, ValueError) as e:
+        raise IllegalStateError(message=str(e)) from e
+    task.structured_fields["arrived_at"] = _iso_utc(datetime.utcnow())
+    server.task_repo.save(task)
+    # 通知下单客户：司机已到达（客户订单页实时显示「已到达」）
+    server.event_bus.publish(
+        Event(
+            type=EventType.TASK_ARRIVED,
+            source_layer="ESCORT",
+            payload={
+                "task_id": task.task_id,
+                "demander_id": task.demander_id,
+                "coach_id": coach_id,
+                "lat": lat,
+                "lng": lng,
+            },
+        )
+    )
 
 
 def apply_check_out(
@@ -585,6 +626,7 @@ def _task_to_order_info(task: EscortTask, server: Any | None = None) -> OrderInf
         coach_level_pref=task.structured_fields.get("coach_level_pref"),
         deal_id=None,  # 由调用方按需填充（get_order 反查 deal_repo）
         created_at=_iso_utc(task.created_at),
+        arrived_at=task.structured_fields.get("arrived_at"),
         check_in_at=task.structured_fields.get("check_in_at"),
         check_out_at=task.structured_fields.get("check_out_at"),
         customer_confirmed_at=task.structured_fields.get("customer_confirmed_at"),
@@ -874,7 +916,7 @@ async def list_claimed_orders(
         if t.domain_tag.value == "escort"
         and _order_type_of(t) == "REALTIME"
         and t.assigned_resource_id
-        and t.status in ("assigned", "in_progress", "completed")
+        and t.status in ("assigned", "arrived", "in_progress", "completed")
         and (t.created_at or cutoff) >= cutoff
     ]
     tasks.sort(
@@ -1128,6 +1170,30 @@ async def claim_order(
 
     info = _task_to_order_info(task, server)
     info.deal_id = deal.deal_id
+    return ok(info.model_dump())
+
+
+@router.post("/orders/{task_id}/arrive", response_model=Envelope)
+async def arrive_order(
+    task_id: str,
+    req: CheckInOutRequest,
+    server: UMCPServer = Depends(get_server),
+    current_user: User = Depends(get_current_user),
+) -> Envelope:
+    """司机到达指定地点：assigned → arrived（客户订单同步显示「已到达」）。"""
+    # 越权校验：只能操作自己的订单
+    if current_user.user_id != req.coach_id:
+        raise PermissionDeniedError(message="只能操作自己的订单")
+
+    task = server.task_repo.find_by_id(task_id)
+    if task is None:
+        raise NotFoundError(message=f"订单 {task_id} 不存在")
+    apply_arrive(server, task, req.coach_id, req.lat, req.lng)
+
+    info = _task_to_order_info(task, server)
+    deal = _latest_deal(server, task_id)
+    if deal is not None:
+        info.deal_id = deal.deal_id
     return ok(info.model_dump())
 
 

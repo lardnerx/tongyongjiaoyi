@@ -60,6 +60,9 @@ export default function StudentOrderDetailPage() {
   useEffect(() => {
     const status = order?.status;
     if (status) {
+      if (prevStatusRef.current && prevStatusRef.current !== "arrived" && status === "arrived") {
+        speak("司机已到达指定地点");
+      }
       if (prevStatusRef.current && prevStatusRef.current !== "in_progress" && status === "in_progress") {
         setShowStarted(true);
         speak("司机已开始服务");
@@ -78,6 +81,7 @@ export default function StudentOrderDetailPage() {
 
   // WS 事件 → 刷新
   useWsEvent("task.assigned", () => invalidate());
+  useWsEvent("task.arrived", () => invalidate());
   useWsEvent("task.in_service", () => {
     invalidate();
     setShowStarted(true);
@@ -244,6 +248,21 @@ export default function StudentOrderDetailPage() {
               </Button>
             </div>
           ))}
+
+        {/* 司机已到达指定地点：与司机端同步 */}
+        {currentStatus === "arrived" && (
+          <div className="rounded-lg border border-sky-200 bg-sky-50 p-4 text-center space-y-1">
+            <p className="font-medium text-sky-800">司机已到达指定地点</p>
+            <p className="text-sm text-sky-700">
+              请尽快前往上车地点，司机会在您上车后开始服务。
+            </p>
+            {order.arrived_at && (
+              <p className="text-xs text-sky-600">
+                到达时间：{new Date(order.arrived_at).toLocaleString("zh-CN")}
+              </p>
+            )}
+          </div>
+        )}
 
         {/* 司机已开始服务：与司机端同步计时 */}
         {currentStatus === "in_progress" && (

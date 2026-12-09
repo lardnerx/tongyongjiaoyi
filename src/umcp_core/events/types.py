@@ -72,6 +72,7 @@ class EventType(str, Enum):
     # 实时单抢单（阶段三扩展）
     TASK_CLAIMED = "task.claimed"
     TASK_IN_SERVICE = "task.in_service"
+    TASK_ARRIVED = "task.arrived"
 
     # 预约单确认（阶段三扩展）
     DEAL_CONFIRMED = "deal.confirmed"

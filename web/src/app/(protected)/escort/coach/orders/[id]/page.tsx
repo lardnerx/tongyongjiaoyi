@@ -42,6 +42,21 @@ export default function CoachOrderDetailPage() {
   const hasReviewed = reviews?.some((r) => r.reviewer_id === user?.user_id);
   const isScheduled = order?.order_type === "SCHEDULED";
 
+  const handleArrive = async () => {
+    setActionLoading(true);
+    try {
+      await apiClient.post(`/escort/orders/${taskId}/arrive`, {
+        coach_id: user?.user_id,
+        lat: 39.9,
+        lng: 116.4,
+      });
+      invalidate();
+      speak("已到达指定地点");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const handleCheckIn = async () => {
     setActionLoading(true);
     try {
@@ -218,12 +233,33 @@ export default function CoachOrderDetailPage() {
           </div>
         )}
 
-        {/* 开始订单（实时单 assigned 或 预约单 deal active + task assigned） */}
-        {order.status === "assigned" && (!isScheduled || deal?.status === "active") && (
-          <Button className="w-full" onClick={handleCheckIn} disabled={actionLoading}>
-            {actionLoading ? "开始订单中..." : "开始订单"}
-          </Button>
-        )}
+        {/* 履约操作：到达指定地点 → 开始订单（预约单需司机已确认接单） */}
+        {(order.status === "assigned" || order.status === "arrived") &&
+          (!isScheduled || deal?.status === "active") && (
+            <div className="space-y-2">
+              {order.status === "arrived" && (
+                <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-center text-sm text-sky-800">
+                  已到达指定地点
+                  {order.arrived_at
+                    ? ` · ${new Date(order.arrived_at).toLocaleString("zh-CN")}`
+                    : ""}
+                </div>
+              )}
+              {order.status === "assigned" && (
+                <Button className="w-full" onClick={handleArrive} disabled={actionLoading}>
+                  {actionLoading ? "提交中..." : "我已到达"}
+                </Button>
+              )}
+              <Button
+                className="w-full"
+                variant={order.status === "arrived" ? "default" : "outline"}
+                onClick={handleCheckIn}
+                disabled={actionLoading}
+              >
+                {actionLoading ? "开始订单中..." : "开始订单"}
+              </Button>
+            </div>
+          )}
         {order.status === "in_progress" && (
           <Button
             className="w-full"

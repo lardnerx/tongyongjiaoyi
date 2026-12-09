@@ -105,6 +105,7 @@ export type OrderStatus =
   | "published"
   | "matching"
   | "assigned"
+  | "arrived"
   | "in_progress"
   | "completed"
   | "cancelled";
@@ -130,6 +131,8 @@ export interface OrderInfo {
   deal_id?: string | null;
   cancel_penalty?: number;
   created_at?: string;
+  /** 司机到达指定地点的时间（ISO）。 */
+  arrived_at?: string | null;
   check_in_at?: string | null;
   check_out_at?: string | null;
   customer_confirmed_at?: string | null;

@@ -20,6 +20,8 @@ class TestTaskStateMachine:
         fsm.validate_transition(TaskStatus.DRAFT, TaskStatus.PUBLISHED)
         fsm.validate_transition(TaskStatus.PUBLISHED, TaskStatus.MATCHING)
         fsm.validate_transition(TaskStatus.MATCHING, TaskStatus.ASSIGNED)
+        fsm.validate_transition(TaskStatus.ASSIGNED, TaskStatus.ARRIVED)
+        fsm.validate_transition(TaskStatus.ARRIVED, TaskStatus.IN_PROGRESS)
         fsm.validate_transition(TaskStatus.ASSIGNED, TaskStatus.IN_PROGRESS)
         fsm.validate_transition(TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED)
 

@@ -25,6 +25,7 @@ WS_PUSHABLE_EVENTS: set[EventType] = {
     EventType.TASK_CANCELLED,
     EventType.TASK_CLAIMED,
     EventType.TASK_IN_SERVICE,
+    EventType.TASK_ARRIVED,
     EventType.RESOURCE_REGISTERED,
     EventType.RESOURCE_STATUS_CHANGED,
     EventType.DEAL_CREATED,
