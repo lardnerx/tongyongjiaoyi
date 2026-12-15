@@ -8,6 +8,7 @@ import { useDeal, useConfirmDeal, useRejectDeal } from "@/hooks/use-scheduled";
 import { useSendFriendRequest } from "@/hooks/use-friends";
 import { useWsEvent } from "@/hooks/use-ws-events";
 import { OrderStatusBadge } from "@/components/order-status-badge";
+import { NavigationDialog } from "@/components/navigation-dialog";
 import { ReviewForm } from "@/components/review-form";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client";
@@ -26,6 +27,7 @@ export default function CoachOrderDetailPage() {
   const [actionLoading, setActionLoading] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
   const [showReject, setShowReject] = useState(false);
+  const [showNav, setShowNav] = useState(false);
 
   const dealId = order?.deal_id ?? undefined;
   const { data: deal } = useDeal(dealId);
@@ -245,6 +247,16 @@ export default function CoachOrderDetailPage() {
                     : ""}
                 </div>
               )}
+              {/* 重新打开导航：当前位置 → 客户上车点 */}
+              {order.origin_lat != null && order.origin_lng != null && (
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => setShowNav(true)}
+                >
+                  导航到上车点
+                </Button>
+              )}
               {order.status === "assigned" && (
                 <Button className="w-full" onClick={handleArrive} disabled={actionLoading}>
                   {actionLoading ? "提交中..." : "我已到达"}
@@ -321,6 +333,18 @@ export default function CoachOrderDetailPage() {
           </Button>
         )}
       </div>
+
+      {/* 导航弹层：司机当前位置 → 客户上车点 */}
+      {showNav && order.origin_lat != null && order.origin_lng != null && (
+        <NavigationDialog
+          destination={{
+            lat: order.origin_lat,
+            lng: order.origin_lng,
+            address: order.origin_address,
+          }}
+          onClose={() => setShowNav(false)}
+        />
+      )}
     </div>
   );
 }

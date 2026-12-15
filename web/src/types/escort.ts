@@ -123,6 +123,10 @@ export interface OrderInfo {
   demander_id: string;
   car_type: string;
   origin_address?: string | null;
+  /** 上车点纬度（司机导航用）。 */
+  origin_lat?: number | null;
+  /** 上车点经度（司机导航用）。 */
+  origin_lng?: number | null;
   duration_hours: number;
   assigned_resource_id: string | null;
   title: string | null;

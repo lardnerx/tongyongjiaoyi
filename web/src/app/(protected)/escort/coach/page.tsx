@@ -15,6 +15,7 @@ import {
   speak,
 } from "@/lib/notification-sound";
 import { MapView, loadAmapSDK, reverseGeocodeAddress } from "@/components/map-view";
+import { NavigationDialog } from "@/components/navigation-dialog";
 import { Button } from "@/components/ui/button";
 import type { OrderInfo } from "@/types/escort";
 import {
@@ -55,6 +56,13 @@ export default function CoachHallPage() {
   const [mapMode, setMapMode] = useState(false);
   const [driverPos, setDriverPos] = useState<{ lat: number; lng: number } | null>(null);
   const [driverAddress, setDriverAddress] = useState("");
+  // 抢单成功后的导航弹层：司机当前位置 → 客户上车点
+  const [navTarget, setNavTarget] = useState<{
+    taskId: string;
+    lat: number;
+    lng: number;
+    address: string | null;
+  } | null>(null);
   const { claimedOrderIds } = useOrderRealtimeStore();
   // 新单弹窗与提示音开关
   const [soundOn, setSoundOn] = useState(true);
@@ -224,13 +232,26 @@ export default function CoachHallPage() {
   const handleClaim = async (taskId: string) => {
     setClaiming(taskId);
     setError("");
+    // 提前取出订单坐标：抢单成功后要从大厅移除并弹导航
+    const target = pendingOrders.find((o) => o.task_id === taskId);
     try {
       await apiClient.post(`/escort/orders/${taskId}/claim`, {
         coach_id: user?.user_id,
       });
       playSuccessTone();
       speak("抢单成功");
-      router.push(`/escort/coach/orders/${taskId}`);
+      setPendingOrders((prev) => prev.filter((o) => o.task_id !== taskId));
+      if (target?.origin_lat != null && target?.origin_lng != null) {
+        // 陪驾单抢单成功即弹出导航，从当前位置导航到客户上车点
+        setNavTarget({
+          taskId,
+          lat: target.origin_lat,
+          lng: target.origin_lng,
+          address: target.origin_address ?? null,
+        });
+      } else {
+        router.push(`/escort/coach/orders/${taskId}`);
+      }
     } catch (e: any) {
       setError(e.message || "抢单失败");
       useOrderRealtimeStore.getState().markClaimed(taskId);
@@ -515,6 +536,19 @@ export default function CoachHallPage() {
           )}
         </div>
       </div>
+
+      {/* 抢单成功：弹出实时导航（当前位置 → 客户上车点） */}
+      {navTarget && (
+        <NavigationDialog
+          destination={{
+            lat: navTarget.lat,
+            lng: navTarget.lng,
+            address: navTarget.address,
+          }}
+          onClose={() => setNavTarget(null)}
+          onViewOrder={() => router.push(`/escort/coach/orders/${navTarget.taskId}`)}
+        />
+      )}
     </div>
   );
 }
