@@ -35,7 +35,7 @@ export function SiteFooter() {
       <p>
         © {year} {COMPANY_NAME} 版权所有
       </p>
-      <p>
+      <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
         <a
           href="https://beian.miit.gov.cn"
           target="_blank"
@@ -43,6 +43,16 @@ export function SiteFooter() {
           className="hover:text-gray-600 hover:underline"
         >
           {ICP_NUMBER}
+        </a>
+        <span className="text-gray-300">|</span>
+        {/* 备案管局：广东省通信管理局 */}
+        <a
+          href="https://gdca.miit.gov.cn"
+          target="_blank"
+          rel="noreferrer"
+          className="hover:text-gray-600 hover:underline"
+        >
+          广东省通信管理局
         </a>
       </p>
     </footer>

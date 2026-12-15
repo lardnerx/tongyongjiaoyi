@@ -743,7 +743,26 @@ export default function HomePage() {
 
           <div className="mt-8 flex flex-col gap-1 border-t border-border/60 pt-5 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
             <p>© {year} 深圳市华创科信息技术有限公司 版权所有</p>
-            <p>粤ICP备2026155792号</p>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <a
+                href="https://beian.miit.gov.cn"
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-primary hover:underline"
+              >
+                粤ICP备2026155792号
+              </a>
+              <span>|</span>
+              {/* 备案管局：广东省通信管理局 */}
+              <a
+                href="https://gdca.miit.gov.cn"
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-primary hover:underline"
+              >
+                广东省通信管理局
+              </a>
+            </p>
           </div>
         </div>
       </footer>
