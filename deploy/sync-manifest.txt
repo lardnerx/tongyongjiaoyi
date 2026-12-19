@@ -135,3 +135,4 @@ src/umcp_core/core/task.py
 src/umcp_core/events/types.py
 src/umcp_core/fsm/task_fsm.py
 web/src/components/navigation-dialog.tsx
+web/src/components/call-link.tsx

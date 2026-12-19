@@ -13,6 +13,7 @@ import { speak } from "@/lib/notification-sound";
 import { useCancelRules } from "@/hooks/use-cancel-rules";
 import { CountdownTimer } from "@/components/countdown-timer";
 import { CancelDialog } from "@/components/cancel-dialog";
+import { CallLink } from "@/components/call-link";
 import { OrderStatusBadge } from "@/components/order-status-badge";
 import { ReviewForm } from "@/components/review-form";
 import { Button } from "@/components/ui/button";
@@ -175,9 +176,14 @@ export default function StudentOrderDetailPage() {
             </div>
           )}
           {order.assigned_resource_id && (
-            <div className="flex justify-between">
-              <span className="text-gray-500">司机</span>
-              <span>{order.assigned_resource_name || "已接单司机"}</span>
+            <div className="flex items-center justify-between gap-4">
+              <span className="shrink-0 text-gray-500">司机</span>
+              <span className="flex flex-wrap items-center justify-end gap-2">
+                <span>{order.assigned_resource_name || "已接单司机"}</span>
+                {order.assigned_resource_phone && (
+                  <CallLink phone={order.assigned_resource_phone} />
+                )}
+              </span>
             </div>
           )}
           {deal && (

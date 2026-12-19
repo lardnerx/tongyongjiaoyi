@@ -147,6 +147,10 @@ export interface OrderInfo {
   demander_name?: string | null;
   /** 接单司机姓名。 */
   assigned_resource_name?: string | null;
+  /** 客户手机号（抢单后才返回，司机可拨打）。 */
+  demander_phone?: string | null;
+  /** 司机手机号（抢单后才返回，客户可拨打）。 */
+  assigned_resource_phone?: string | null;
   /** 抢单时间（ISO）。 */
   claimed_at?: string | null;
   /** 该单是否由当前司机抢到（仅接单大厅已抢列表返回）。 */

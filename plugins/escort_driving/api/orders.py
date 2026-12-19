@@ -113,6 +113,9 @@ class OrderInfo(BaseModel):
     order_no: str | None = None
     demander_name: str | None = None
     assigned_resource_name: str | None = None
+    # 抢单后双方可互相拨打电话（未接单时不返回，避免大厅泄露客户号码）
+    demander_phone: str | None = None
+    assigned_resource_phone: str | None = None
     claimed_at: str | None = None
     remark: str | None = None
     # 应急/上门服务单字段（非服务单为空）：服务类型/名称/项目/数量/金额
@@ -591,6 +594,8 @@ def _task_to_order_info(task: EscortTask, server: Any | None = None) -> OrderInf
     # 司机端展示客户姓名而不是 ID（查不到用户时前端回退展示 ID）
     demander_name: str | None = None
     assigned_resource_name: str | None = None
+    demander_phone: str | None = None
+    assigned_resource_phone: str | None = None
     user_repo = getattr(server, "user_repo", None) if server is not None else None
     if user_repo is not None:
         demander = user_repo.find_by_id(task.demander_id)
@@ -600,6 +605,11 @@ def _task_to_order_info(task: EscortTask, server: Any | None = None) -> OrderInf
             coach = user_repo.find_by_id(task.assigned_resource_id)
             if coach is not None:
                 assigned_resource_name = getattr(coach, "name", None) or None
+            # 抢单后双方订单展示对方电话，便于联系；未接单订单不返回号码
+            demander_phone = (getattr(demander, "metadata", None) or {}).get("phone")
+            assigned_resource_phone = (
+                getattr(coach, "metadata", None) or {}
+            ).get("phone")
     # 服务单金额在下单时已锁定；历史订单缺失锁定价时按当前规则回算
     service_type = task.structured_fields.get("service_type")
     service_quantity = task.structured_fields.get("service_quantity")
@@ -634,6 +644,8 @@ def _task_to_order_info(task: EscortTask, server: Any | None = None) -> OrderInf
         order_no=_order_no_of(task),
         demander_name=demander_name,
         assigned_resource_name=assigned_resource_name,
+        demander_phone=demander_phone,
+        assigned_resource_phone=assigned_resource_phone,
         claimed_at=task.structured_fields.get("claimed_at"),
         remark=task.structured_fields.get("remark"),
         service_type=service_type,

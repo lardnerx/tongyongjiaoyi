@@ -40,8 +40,9 @@ def app_with_escort():
             )
 
     server = UMCPServer()
-    server.use_in_memory_repositories()
+    # 先设置认证提供方再装配仓储，认证提供方才能拿到 user_repo 持久化注册用户
     server.set_auth_provider(PhoneAuthProvider())
+    server.use_in_memory_repositories()
     register_plugin(server)
     # 覆盖实时单匹配策略：测试用 Coach 无 coach_license 资质，
     # 默认 InstantMatch + CredentialFilter 会过滤掉所有教练导致任务被取消。
@@ -302,6 +303,53 @@ def test_driver_can_confirm_payment(client, jwt_service):
     data = confirmed.json()["data"]
     assert data["customer_confirmed_at"]
     assert data["settled_amount"] == 200.0
+
+
+def test_order_detail_returns_phone_after_claim(client):
+    """抢单后订单详情返回双方电话（未抢单不返回），供双方拨号联系。"""
+    phone = "13900000200"
+    reg = client.post(
+        "/api/v1/auth/register", json={"phone": phone, "name": "电话测试"}
+    )
+    assert reg.status_code == 200, reg.json()
+    headers = {"Authorization": f"Bearer {reg.json()['data']['access_token']}"}
+    uid = client.get("/api/v1/auth/me", headers=headers).json()["data"]["user_id"]
+
+    create_resp = client.post(
+        "/api/v1/escort/orders",
+        json={
+            "demander_id": uid,
+            "domain_tag": "escort",
+            "origin_lat": 39.9042,
+            "origin_lng": 116.4074,
+            "car_type": "economy",
+            "required_skills": ["escort"],
+            "duration_hours": 2,
+            "order_type": "REALTIME",
+        },
+        headers=headers,
+    )
+    task_id = create_resp.json()["data"]["task_id"]
+
+    # 未抢单：不返回任何一方号码
+    before = client.get(
+        f"/api/v1/escort/orders/{task_id}", headers=headers
+    ).json()["data"]
+    assert before["demander_phone"] is None
+    assert before["assigned_resource_phone"] is None
+
+    # 抢单后：双方订单可看到对方电话
+    claimed = client.post(
+        f"/api/v1/escort/orders/{task_id}/claim",
+        json={"coach_id": uid},
+        headers=headers,
+    )
+    assert claimed.status_code == 200, claimed.json()
+    after = client.get(
+        f"/api/v1/escort/orders/{task_id}", headers=headers
+    ).json()["data"]
+    assert after["demander_phone"] == phone
+    assert after["assigned_resource_phone"] == phone
 
 
 def test_realtime_order_creates_deal_with_pricing(authed_client, app_with_escort):

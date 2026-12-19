@@ -10,6 +10,7 @@ import { useSendFriendRequest } from "@/hooks/use-friends";
 import { useWsEvent } from "@/hooks/use-ws-events";
 import { OrderStatusBadge } from "@/components/order-status-badge";
 import { NavigationDialog } from "@/components/navigation-dialog";
+import { CallLink } from "@/components/call-link";
 import { ReviewForm } from "@/components/review-form";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client";
@@ -158,9 +159,12 @@ export default function CoachOrderDetailPage() {
             <span className="text-gray-500">服务方式</span>
             <span>{isScheduled ? "预约单" : "实时单"}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-gray-500">客户</span>
-            <span>{order.demander_name || "未命名客户"}</span>
+          <div className="flex items-center justify-between gap-4">
+            <span className="shrink-0 text-gray-500">客户</span>
+            <span className="flex flex-wrap items-center justify-end gap-2">
+              <span>{order.demander_name || "未命名客户"}</span>
+              {order.demander_phone && <CallLink phone={order.demander_phone} />}
+            </span>
           </div>
           <div className="flex justify-between">
             <span className="text-gray-500">订单内容</span>
