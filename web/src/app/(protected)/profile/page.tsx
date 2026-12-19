@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/lib/auth-store";
@@ -10,6 +10,8 @@ import CoachBusinessPreferences from "@/components/coach-business-preferences";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
 
 const ROLE_LABELS: Record<string, string> = {
   demander: "客户（会员）",
@@ -85,6 +87,43 @@ export default function ProfilePage() {
       }
     } catch {
       // ignore
+    }
+  };
+
+  // 司机收款码：上传后向客户出示，客户扫码付款
+  const qrInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingQr, setUploadingQr] = useState(false);
+  const [qrError, setQrError] = useState("");
+  const paymentQrUrl = user?.payment_qr_url || null;
+  const paymentQrFullUrl = paymentQrUrl
+    ? `${API_BASE_URL.replace("/api/v1", "")}${paymentQrUrl}`
+    : null;
+
+  const handleQrSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setQrError("仅支持图片文件");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setQrError("收款码图片不能超过 5MB");
+      return;
+    }
+    setQrError("");
+    setUploadingQr(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file, file.name || "payment_qr.png");
+      await apiClient.upload<{ payment_qr_url: string }>("/auth/payment-qr", formData);
+      type T = import("@/types/api").UserInfo;
+      const userInfo = await apiClient.get<T>("/auth/me");
+      if (userInfo) setUser(userInfo);
+    } catch (error) {
+      setQrError(error instanceof Error ? error.message : "上传失败，请重试");
+    } finally {
+      setUploadingQr(false);
+      if (qrInputRef.current) qrInputRef.current.value = "";
     }
   };
 
@@ -181,6 +220,57 @@ export default function ProfilePage() {
 
         {/* 司机业务选择：决定抢单大厅展示哪些服务项目 */}
         {activeRole === "supplier" && <CoachBusinessPreferences />}
+
+        {/* 司机收款码：完成订单后向客户出示，客户扫码付款 */}
+        {activeRole === "supplier" && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">收款码</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-sm text-gray-500">
+                上传您的微信或支付宝收款码。订单结束后，可在订单详情向客户出示，客户扫码付款。
+              </p>
+              {paymentQrFullUrl ? (
+                <div className="flex flex-col items-center gap-2">
+                  <img
+                    src={paymentQrFullUrl}
+                    alt="我的收款码"
+                    className="h-44 w-44 rounded-lg border bg-white object-contain"
+                  />
+                  <p className="text-xs text-gray-400">客户扫码后请核对到账金额</p>
+                </div>
+              ) : (
+                <div className="flex h-32 items-center justify-center rounded-lg border border-dashed text-sm text-gray-400">
+                  尚未上传收款码
+                </div>
+              )}
+              {qrError && <p className="text-xs text-red-500">{qrError}</p>}
+              <Button
+                variant="outline"
+                className="w-full"
+                disabled={uploadingQr}
+                onClick={() => qrInputRef.current?.click()}
+              >
+                {uploadingQr ? "上传中..." : paymentQrFullUrl ? "更换收款码" : "上传收款码"}
+              </Button>
+              <input
+                ref={qrInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleQrSelect}
+              />
+              <div className="rounded-md bg-gray-50 p-3 text-xs text-gray-500">
+                <p className="font-medium text-gray-600">如何获取微信收款码</p>
+                <p className="mt-1">
+                  打开微信 → 我 → 服务 → 收付款 → 二维码收款 → 点击「保存收款码」，把保存的图片上传到这里。
+                </p>
+                <p className="mt-1">支付宝：首页 → 收钱 → 保存收款码。</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* 个人信息卡片 */}
         <Card>

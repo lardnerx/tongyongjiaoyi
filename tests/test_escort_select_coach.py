@@ -92,7 +92,7 @@ def test_select_coach_creates_deal(client_and_server):
     data = resp.json()["data"]
     assert data["deal_id"]
     assert data["status"] == "pending"
-    assert data["deposit_amount"] > 0
+    assert data["deposit_amount"] == 0.0  # 已取消预约定金，统一后付费
 
     # task 状态应为 assigned
     task_resp = client.get(

@@ -240,6 +240,70 @@ def test_confirm_payment_after_completed(authed_client):
     assert balance["order_count"] == 1
 
 
+def test_driver_can_confirm_payment(client, jwt_service):
+    """后付费：订单完成后司机也可确认收款（客户扫码付款后由司机确认）。"""
+    from umcp_core.transport.auth import _ClaimsUser, _ClaimsDemander, _ClaimsSupplier
+
+    def _headers(uid: str, role: str) -> dict:
+        user = _ClaimsUser(user_id=uid, name="Test")
+        user.add_role(_ClaimsDemander())
+        user.add_role(_ClaimsSupplier())
+        user.switch_role(role)
+        token = jwt_service.issue(user)["access_token"]
+        return {"Authorization": f"Bearer {token}"}
+
+    customer = "cust_confirm_by_driver"
+    resp = client.post(
+        "/api/v1/escort/orders",
+        json={
+            "demander_id": customer,
+            "domain_tag": "escort",
+            "origin_lat": 39.9042,
+            "origin_lng": 116.4074,
+            "car_type": "economy",
+            "required_skills": ["escort"],
+            "duration_hours": 2,
+            "order_type": "REALTIME",
+        },
+        headers=_headers(customer, "demander"),
+    )
+    task_id = resp.json()["data"]["task_id"]
+
+    # 司机抢单并完成服务
+    claimed = client.post(
+        f"/api/v1/escort/orders/{task_id}/claim",
+        json={"coach_id": "coach_1"},
+        headers=_headers("coach_1", "supplier"),
+    )
+    assert claimed.status_code == 200, claimed.json()
+    client.post(
+        f"/api/v1/escort/orders/{task_id}/check-in",
+        json={"coach_id": "coach_1", "lat": 39.9, "lng": 116.4},
+        headers=_headers("coach_1", "supplier"),
+    )
+    client.post(
+        f"/api/v1/escort/orders/{task_id}/check-out",
+        json={"coach_id": "coach_1", "lat": 39.9, "lng": 116.4},
+        headers=_headers("coach_1", "supplier"),
+    )
+
+    # 无关用户不能确认
+    denied = client.post(
+        f"/api/v1/escort/orders/{task_id}/confirm",
+        headers=_headers("someone_else", "demander"),
+    )
+    assert denied.status_code == 403
+
+    confirmed = client.post(
+        f"/api/v1/escort/orders/{task_id}/confirm",
+        headers=_headers("coach_1", "supplier"),
+    )
+    assert confirmed.status_code == 200
+    data = confirmed.json()["data"]
+    assert data["customer_confirmed_at"]
+    assert data["settled_amount"] == 200.0
+
+
 def test_realtime_order_creates_deal_with_pricing(authed_client, app_with_escort):
     """实时单抢单即建立 Deal，计价与佣金由 PaymentSchema 负责。"""
     server = app_with_escort.state.server

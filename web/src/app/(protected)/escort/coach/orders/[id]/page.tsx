@@ -2,6 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/lib/auth-store";
 import { useOrder, useReviews, useInvalidateOrder } from "@/hooks/use-orders";
 import { useDeal, useConfirmDeal, useRejectDeal } from "@/hooks/use-scheduled";
@@ -14,7 +15,9 @@ import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client";
 import { playSuccessTone, speak } from "@/lib/notification-sound";
 import type { OrderStatus } from "@/types/escort";
-import { formatOrderSpec, orderTypeName } from "@/types/escort";
+import { formatOrderAmount, formatOrderSpec, orderTypeName } from "@/types/escort";
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
 
 export default function CoachOrderDetailPage() {
   const params = useParams();
@@ -104,6 +107,29 @@ export default function CoachOrderDetailPage() {
     }
   };
 
+  // 后付费：客户扫码付款后，由司机确认收款并结算
+  const queryClient = useQueryClient();
+  const [confirmingPay, setConfirmingPay] = useState(false);
+  const [payError, setPayError] = useState("");
+  const paymentQrFullUrl = user?.payment_qr_url
+    ? `${API_BASE_URL.replace("/api/v1", "")}${user.payment_qr_url}`
+    : null;
+
+  const handleConfirmReceived = async () => {
+    if (!window.confirm("确认已收到客户付款？确认后本单将结算并计入收入。")) return;
+    setConfirmingPay(true);
+    setPayError("");
+    try {
+      await apiClient.post(`/escort/orders/${taskId}/confirm`, {});
+      invalidate();
+      queryClient.invalidateQueries({ queryKey: ["coach-balance", user?.user_id] });
+    } catch (error) {
+      setPayError(error instanceof Error ? error.message : "确认收款失败，请重试");
+    } finally {
+      setConfirmingPay(false);
+    }
+  };
+
   if (isLoading) return <div className="p-4">加载中...</div>;
   if (!order) return <div className="p-4">订单不存在</div>;
 
@@ -172,11 +198,42 @@ export default function CoachOrderDetailPage() {
               )}
             </div>
           ) : (
-            <div className="rounded-lg border border-orange-200 bg-orange-50 p-4 text-center space-y-1">
-              <p className="font-medium text-orange-800">服务已完成，等待客户支付</p>
-              <p className="text-sm text-orange-600">
-                客户确认支付后，本单才会显示「已完成」并计入收入。
-              </p>
+            <div className="rounded-lg border border-orange-200 bg-orange-50 p-4 space-y-3">
+              <div className="text-center space-y-1">
+                <p className="font-medium text-orange-800">服务已完成，请向客户收款</p>
+                <p className="text-2xl font-bold text-orange-900">
+                  {formatOrderAmount(order)}
+                </p>
+                <p className="text-sm text-orange-600">
+                  请客户扫描下方收款码付款，收到款项后点击「确认已收款」。
+                </p>
+              </div>
+              {paymentQrFullUrl ? (
+                <img
+                  src={paymentQrFullUrl}
+                  alt="我的收款码"
+                  className="mx-auto h-56 w-56 rounded-lg border bg-white object-contain"
+                />
+              ) : (
+                <div className="space-y-2 rounded-md bg-white p-3 text-center">
+                  <p className="text-sm text-gray-600">您还没有上传收款码</p>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => router.push("/profile")}
+                  >
+                    去个人中心上传收款码
+                  </Button>
+                </div>
+              )}
+              {payError && <p className="text-sm text-red-500">{payError}</p>}
+              <Button
+                className="w-full"
+                onClick={handleConfirmReceived}
+                disabled={confirmingPay}
+              >
+                {confirmingPay ? "确认中..." : "确认已收款"}
+              </Button>
             </div>
           ))}
 
@@ -184,7 +241,7 @@ export default function CoachOrderDetailPage() {
         {isScheduled && deal?.status === "pending" && (
           <div className="space-y-3">
             <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-              <p className="text-yellow-800 text-sm">客户已支付定金，请确认是否接单。</p>
+              <p className="text-yellow-800 text-sm">客户已选择您，请确认是否接单。</p>
             </div>
             {!showReject ? (
               <div className="flex gap-2">

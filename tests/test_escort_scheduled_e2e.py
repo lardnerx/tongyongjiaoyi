@@ -80,7 +80,7 @@ def test_scheduled_full_flow(client_and_server):
     assert resp.status_code == 200
     deal_id = resp.json()["data"]["deal_id"]
     deposit = resp.json()["data"]["deposit_amount"]
-    assert deposit > 0
+    assert deposit == 0  # 已取消预约定金，统一后付费
 
     # 3. 学员 Mock 支付定金
     resp = client.post(

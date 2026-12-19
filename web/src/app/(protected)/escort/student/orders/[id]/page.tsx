@@ -2,15 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/lib/auth-store";
 import { useOrder, useReviews, useInvalidateOrder } from "@/hooks/use-orders";
-import { useDeal, usePayment } from "@/hooks/use-scheduled";
+import { useDeal } from "@/hooks/use-scheduled";
 import { useSendFriendRequest } from "@/hooks/use-friends";
 import { useWsEvent } from "@/hooks/use-ws-events";
 import { useOrderRealtimeStore } from "@/lib/order-realtime-store";
 import { apiClient } from "@/lib/api-client";
-import { playSuccessTone, speak } from "@/lib/notification-sound";
+import { speak } from "@/lib/notification-sound";
 import { useCancelRules } from "@/hooks/use-cancel-rules";
 import { CountdownTimer } from "@/components/countdown-timer";
 import { CancelDialog } from "@/components/cancel-dialog";
@@ -74,10 +73,9 @@ export default function StudentOrderDetailPage() {
     }
   }, [order?.status]);
 
-  // 预约单：查询 deal 和 payment
+  // 预约单：查询 deal（后付费，无需定金）
   const dealId = order?.deal_id ?? undefined;
   const { data: deal } = useDeal(dealId);
-  const { data: payment } = usePayment(dealId);
 
   // WS 事件 → 刷新
   useWsEvent("task.assigned", () => invalidate());
@@ -91,34 +89,12 @@ export default function StudentOrderDetailPage() {
   useWsEvent("deal.confirmed", () => invalidate());
   useWsEvent("deal.rejected", () => invalidate());
   useWsEvent("deal.cancelled", () => invalidate());
-  useWsEvent("payment.paid", () => invalidate());
 
   const currentStatus = orderStatusUpdates[taskId] || order?.status;
   const hasReviewed = reviews?.some((r) => r.reviewer_id === user?.user_id);
   const isScheduled = order?.order_type === "SCHEDULED";
 
   const sendFriendRequest = useSendFriendRequest();
-
-  // 服务完成后确认并支付
-  const queryClient = useQueryClient();
-  const [paying, setPaying] = useState(false);
-  const [payError, setPayError] = useState("");
-  const handleConfirmPay = async () => {
-    if (!window.confirm("确认服务已完成？确认后将支付本单费用。")) return;
-    setPaying(true);
-    setPayError("");
-    try {
-      await apiClient.post(`/escort/orders/${taskId}/confirm`, {});
-      invalidate();
-      queryClient.invalidateQueries({ queryKey: ["orders", user?.user_id] });
-      playSuccessTone();
-      speak("支付成功");
-    } catch {
-      setPayError("确认支付失败，请重试");
-    } finally {
-      setPaying(false);
-    }
-  };
 
   const cancelRules = useCancelRules();
   const [showCancelDialog, setShowCancelDialog] = useState(false);
@@ -224,7 +200,7 @@ export default function StudentOrderDetailPage() {
           </p>
         )}
 
-        {/* 服务已完成：待支付 → 支付入口；已支付 → 支付结果 */}
+        {/* 服务已完成：待收款 → 扫码支付提示；已收款 → 结算结果 */}
         {currentStatus === "completed" &&
           (order.customer_confirmed_at ? (
             <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-center space-y-1">
@@ -237,15 +213,14 @@ export default function StudentOrderDetailPage() {
             </div>
           ) : (
             <div className="rounded-lg border bg-white p-4 space-y-2">
+              <p className="text-sm font-medium">司机已结束服务</p>
               <p className="text-sm text-gray-600">
-                司机已结束服务，请确认并支付本单费用。
+                请扫描司机出示的微信/支付宝收款码支付 {formatOrderAmount(order)}，
+                支付后由司机确认收款，订单即完成。
               </p>
-              {payError && <p className="text-sm text-red-500">{payError}</p>}
-              <Button className="w-full" onClick={handleConfirmPay} disabled={paying}>
-                {paying
-                  ? "支付中..."
-                  : `确认完成并支付 ${formatOrderAmount(order)}`}
-              </Button>
+              <p className="text-xs text-gray-400">
+                如司机未出示收款码，可请司机在个人中心上传后重新打开订单详情。
+              </p>
             </div>
           ))}
 
@@ -298,22 +273,12 @@ export default function StudentOrderDetailPage() {
           </div>
         )}
 
-        {/* 预约单：已选教练，待支付定金 */}
-        {isScheduled && dealId && deal?.status === "pending" && payment?.status !== "paid" && (
-          <Button
-            className="w-full"
-            onClick={() => router.push(`/escort/student/orders/${taskId}/pay`)}
-          >
-            去支付 ¥{deal?.final_amount ? (deal.final_amount * 0.3).toFixed(2) : "0.00"}
-          </Button>
-        )}
-
-        {/* 预约单：已支付，等待教练确认 */}
-        {isScheduled && payment?.status === "paid" && deal?.status === "pending" && (
+        {/* 预约单：已选司机，等待司机确认接单（后付费，无需定金） */}
+        {isScheduled && dealId && deal?.status === "pending" && (
           <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-center space-y-1">
-            <p className="text-yellow-800">定金已支付，等待司机确认...</p>
+            <p className="text-yellow-800">已选择司机，等待司机确认接单...</p>
             <p className="text-sm text-yellow-600">
-              已付定金：¥{payment?.amount ? payment.amount.toFixed(2) : (deal?.final_amount ? (deal.final_amount * 0.3).toFixed(2) : "0.00")}
+              无需预付定金，服务结束后按实际费用付款。
             </p>
           </div>
         )}

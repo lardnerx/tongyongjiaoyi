@@ -745,6 +745,64 @@ class TestUserInfoUpdateChain:
         # 清理测试文件
         os.remove(filepath)
 
+    def test_payment_qr_upload_and_me(self):
+        """司机上传收款码 → /me 返回 payment_qr_url → 文件落盘。"""
+        import os
+        from pathlib import Path
+
+        app = _make_app()
+        client = TestClient(app)
+
+        reg_resp = client.post(
+            "/api/v1/auth/register",
+            json={"phone": "13900000110", "name": "收款码测试", "role": "supplier"},
+        )
+        assert reg_resp.status_code == 200, f"注册失败: {reg_resp.json()}"
+        token = reg_resp.json()["data"]["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        me1 = client.get("/api/v1/auth/me", headers=headers)
+        assert me1.json()["data"]["payment_qr_url"] is None, "新用户应无收款码"
+
+        image_bytes = self._make_test_image()
+        upload_resp = client.post(
+            "/api/v1/auth/payment-qr",
+            files={"file": ("qr.png", image_bytes, "image/png")},
+            headers=headers,
+        )
+        assert upload_resp.status_code == 200, f"收款码上传失败: {upload_resp.json()}"
+        qr_url = upload_resp.json()["data"]["payment_qr_url"]
+        assert qr_url.startswith("/api/v1/uploads/payment_qr/"), f"收款码 URL 格式不对: {qr_url}"
+
+        me2 = client.get("/api/v1/auth/me", headers=headers)
+        assert me2.json()["data"]["payment_qr_url"] == qr_url
+
+        filepath = (
+            Path(__file__).resolve().parent.parent
+            / "uploads"
+            / "payment_qr"
+            / qr_url.split("/")[-1]
+        )
+        assert filepath.exists(), f"收款码文件未保存到磁盘: {filepath}"
+        os.remove(filepath)
+
+    def test_payment_qr_rejects_non_image(self):
+        """非图片文件上传收款码应被拒绝。"""
+        app = _make_app()
+        client = TestClient(app)
+        reg_resp = client.post(
+            "/api/v1/auth/register",
+            json={"phone": "13900000111", "name": "收款码格式", "role": "supplier"},
+        )
+        token = reg_resp.json()["data"]["access_token"]
+        resp = client.post(
+            "/api/v1/auth/payment-qr",
+            files={"file": ("qr.txt", b"not an image", "text/plain")},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 401
+        assert "仅支持图片" in resp.json()["message"]
+
     def test_upload_without_auth_returns_401(self):
         """未认证用户上传头像应返回 401。"""
         app = _make_app()

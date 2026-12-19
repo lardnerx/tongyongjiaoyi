@@ -153,7 +153,7 @@ export default function BookScheduledPage() {
             <div className="bg-white rounded-lg border p-4">
               <h2 className="font-medium mb-3">推荐司机（Top3）</h2>
               <p className="text-sm text-gray-500 mb-3">
-                请选择一位司机，支付定金后等待司机确认。
+                请选择一位司机，司机确认后按预约时间为您服务，费用结束后支付。
               </p>
               <div className="space-y-2">
                 {scheduledResp.candidates.map((coachId) => (

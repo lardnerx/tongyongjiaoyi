@@ -1251,15 +1251,16 @@ async def confirm_order_payment(
     server: UMCPServer = Depends(get_server),
     current_user: User = Depends(get_current_user),
 ) -> Envelope:
-    """客户确认完成订单并支付（Mock 支付）。
+    """确认收款/支付完成（客户或司机均可确认）。
 
-    金额由 PaymentSchema 计算（车型单价 × 预定时长），佣金与分账回写 Deal。
-    客户在「我的订单」已完成列表中确认后调用；重复确认幂等返回。
+    后付费模式：司机完成订单后向客户出示收款码，客户扫码付款后由司机确认收款；
+    客户也可自行确认支付。金额由 PaymentSchema 计算（单价 × 预定时长），
+    佣金与分账回写 Deal；重复确认幂等返回。
     """
     task = server.task_repo.find_by_id(task_id)
     if task is None:
         raise NotFoundError(message=f"订单 {task_id} 不存在")
-    if current_user.user_id != task.demander_id:
+    if current_user.user_id not in (task.demander_id, task.assigned_resource_id):
         raise PermissionDeniedError(message="只能确认自己的订单")
     if task.status != TaskStatus.COMPLETED:
         raise IllegalStateError(message=f"订单状态 {task.status} 不允许确认支付")
@@ -1280,6 +1281,7 @@ async def confirm_order_payment(
     order = schema.calculate(task, pricing_deal)
 
     task.structured_fields["customer_confirmed_at"] = _iso_utc(datetime.utcnow())
+    task.structured_fields["payment_confirmed_by"] = current_user.user_id
     task.structured_fields["settled_amount"] = order.total_amount
     task.structured_fields["commission"] = order.commission
     task.structured_fields["supplier_amount"] = order.supplier_amount
@@ -1360,7 +1362,8 @@ async def select_coach(
     )
     deal.bind_event_bus(server.event_bus)
     _quote_deal(server, task, deal)
-    deposit_amount = float(deal.metadata.get("pricing", {}).get("deposit_amount", 0.0))
+    # 已取消预约定金：统一后付费，选司机后无需支付定金
+    deposit_amount = 0.0
 
     server.deal_repo.save(deal)
 

@@ -27,6 +27,8 @@ export interface UserInfo {
   roles: string[];
   active_role: string | null;
   avatar_url: string | null;
+  /** 司机收款码图片（完成订单后向客户出示）。 */
+  payment_qr_url?: string | null;
 }
 
 /** 头像上传响应。 */

@@ -30,6 +30,8 @@ logger = logging.getLogger(__name__)
 
 # 头像存储目录
 AVATAR_DIR = Path(__file__).resolve().parent.parent.parent.parent.parent / "uploads" / "avatars"
+# 司机收款码存储目录
+PAYMENT_QR_DIR = Path(__file__).resolve().parent.parent.parent.parent.parent / "uploads" / "payment_qr"
 
 router = APIRouter()
 
@@ -82,6 +84,8 @@ class UserInfo(BaseModel):
     roles: list[str]
     active_role: str | None
     avatar_url: str | None = None
+    # 司机收款码图片（微信/支付宝静态收款码），完成订单后向客户出示
+    payment_qr_url: str | None = None
 
 
 class UpdateProfileRequest(BaseModel):
@@ -200,16 +204,17 @@ async def logout(
 
 
 def _current_user_info(user: User) -> UserInfo:
-    """当前用户信息（昵称、角色、头像）。"""
+    """当前用户信息（昵称、角色、头像、收款码）。"""
     roles = list(user.roles.keys())
     active = user.active_role.role_type if user.active_role else None
-    avatar_url = user.metadata.get("avatar_url") if user.metadata else None
+    metadata = user.metadata or {}
     return UserInfo(
         user_id=user.user_id,
         name=user.name,
         roles=roles,
         active_role=active,
-        avatar_url=avatar_url,
+        avatar_url=metadata.get("avatar_url"),
+        payment_qr_url=metadata.get("payment_qr_url"),
     )
 
 
@@ -385,3 +390,40 @@ async def upload_avatar(
         "token_type": tokens["token_type"],
         "expires_in": tokens["expires_in"],
     })
+
+
+@router.post("/payment-qr", response_model=Envelope[dict])
+async def upload_payment_qr(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    server: UMCPServer = Depends(get_server),
+) -> Envelope[dict]:
+    """上传司机收款码图片（微信/支付宝静态收款码，最大 5MB）。
+
+    司机完成订单后向客户出示该收款码，客户扫码后由司机确认收款。
+    """
+    content_type = file.content_type or ""
+    if not content_type.startswith("image/"):
+        raise InvalidCredentialError(message="仅支持图片文件")
+    raw = await file.read()
+    if len(raw) > 5 * 1024 * 1024:
+        raise InvalidCredentialError(message="收款码图片不能超过 5MB")
+    if server.user_repo is None:
+        raise IllegalStateError(message="用户仓储未注册")
+
+    ext = Path(file.filename or "payment_qr.png").suffix or ".png"
+    filename = f"{uuid.uuid4().hex}{ext}"
+    PAYMENT_QR_DIR.mkdir(parents=True, exist_ok=True)
+    with open(PAYMENT_QR_DIR / filename, "wb") as f:
+        f.write(raw)
+    qr_url = f"/api/v1/uploads/payment_qr/{filename}"
+
+    user = server.user_repo.find_by_id(current_user.user_id)
+    if user is None:
+        raise NotFoundError(message="用户不存在")
+    if user.metadata is None:
+        user.metadata = {}
+    user.metadata["payment_qr_url"] = qr_url
+    server.user_repo.save(user)
+    logger.info("司机上传收款码 user_id=%s url=%s", user.user_id, qr_url)
+    return ok({"payment_qr_url": qr_url})

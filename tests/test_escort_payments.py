@@ -89,7 +89,8 @@ def test_mock_pay_success(client_and_server):
     assert resp.status_code == 200
     data = resp.json()["data"]
     assert data["status"] == "paid"
-    assert data["amount"] == deposit
+    # 选司机不再支付定金（后付费），但支付接口保留：金额取报价锁定的定金
+    assert data["amount"] == server.deal_repo.find_by_id(deal_id).metadata["pricing"]["deposit_amount"]
     assert data["payment_id"]
 
 
