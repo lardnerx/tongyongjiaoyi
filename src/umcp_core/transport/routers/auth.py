@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import re
 import uuid
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -72,10 +73,59 @@ class RegisterRequest(BaseModel):
     password: str = ""
     # 注册身份：demander（客户/会员）或 supplier（司机）；为空时兼容旧逻辑授予双角色
     role: str = ""
+    # 司机注册资料（role=supplier 时必填，用于后续筛选抢单司机）
+    real_name: str = ""
+    gender: str = ""
+    birth_month: str = ""
+    plate_no: str = ""
+    license_issue_month: str = ""
 
 
 class RefreshRequest(BaseModel):
     refresh_token: str
+
+
+# 年月格式：YYYY-MM
+MONTH_PATTERN = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+
+# 性别取值归一（前端传 male/female，兼容中文）
+GENDER_ALIASES = {"male": "male", "female": "female", "男": "male", "女": "female"}
+
+
+def _validate_month(value: str, field: str) -> str:
+    """校验 YYYY-MM 年月格式，返回规范化值。"""
+    text = value.strip()
+    if not MONTH_PATTERN.fullmatch(text):
+        raise InvalidCredentialError(message=f"{field}格式应为 YYYY-MM（如 2015-06）")
+    year, month = int(text[:4]), int(text[5:])
+    now = datetime.now()
+    if year < 1940 or (year, month) > (now.year, now.month):
+        raise InvalidCredentialError(message=f"{field}时间不正确")
+    return text
+
+
+def _validate_driver_profile(req: RegisterRequest) -> dict[str, str]:
+    """校验司机注册资料：真实姓名、性别、出生年月、车牌号、领证年月。"""
+    real_name = req.real_name.strip()
+    if not 2 <= len(real_name) <= 20:
+        raise InvalidCredentialError(message="请输入真实姓名（2-20 个字）")
+    gender = GENDER_ALIASES.get(req.gender.strip().lower())
+    if gender is None:
+        raise InvalidCredentialError(message="请选择性别")
+    plate_no = req.plate_no.strip().upper().replace(" ", "")
+    if not 4 <= len(plate_no) <= 10:
+        raise InvalidCredentialError(message="请输入正确的车牌号码")
+    birth_month = _validate_month(req.birth_month, "出生年月")
+    license_issue_month = _validate_month(req.license_issue_month, "获得驾驶证年月")
+    if license_issue_month <= birth_month:
+        raise InvalidCredentialError(message="获得驾驶证年月应晚于出生年月")
+    return {
+        "real_name": real_name,
+        "gender": gender,
+        "birth_month": birth_month,
+        "plate_no": plate_no,
+        "license_issue_month": license_issue_month,
+    }
 
 
 class UserInfo(BaseModel):
@@ -136,6 +186,8 @@ async def register(
     role = REGISTER_ROLE_ALIASES.get(req.role.strip().lower(), "")
     if req.role.strip() and not role:
         raise InvalidCredentialError(message="注册身份不正确，请选择客户或司机")
+    # 司机注册需提交完整资料，供后续筛选/匹配抢单司机
+    driver_profile = _validate_driver_profile(req) if role == "supplier" else None
     credential = Credential(type="phone", token=phone)
     credential.payload["role"] = role
     if req.password:
@@ -145,6 +197,13 @@ async def register(
         logger.info("用户注册成功 user_id=%s name=%s", user.user_id, user.name)
     except ValueError as e:
         raise InvalidCredentialError(message=str(e)) from e
+    if driver_profile is not None:
+        if user.metadata is None:
+            user.metadata = {}
+        user.metadata["driver_profile"] = driver_profile
+        # 注册时 provider 已落库，这里补充司机资料后再次保存
+        if server.user_repo is not None:
+            server.user_repo.save(user)
     tokens = jwt_service.issue(user)
     return ok(tokens)
 

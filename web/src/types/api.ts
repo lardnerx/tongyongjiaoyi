@@ -52,6 +52,16 @@ export interface RegisterRequest {
   name: string;
   /** 注册身份：demander（客户/会员）或 supplier（司机） */
   role?: string;
+  /** 司机注册资料：真实姓名（role=supplier 时必填） */
+  real_name?: string;
+  /** 性别：male / female */
+  gender?: string;
+  /** 出生年月 YYYY-MM */
+  birth_month?: string;
+  /** 车牌号码 */
+  plate_no?: string;
+  /** 获得驾驶证年月 YYYY-MM */
+  license_issue_month?: string;
 }
 
 /** 刷新令牌请求。 */

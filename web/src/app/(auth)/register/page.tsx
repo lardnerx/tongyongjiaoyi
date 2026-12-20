@@ -32,6 +32,12 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  // 司机注册资料（用于审核与后续筛选抢单司机）
+  const [realName, setRealName] = useState("");
+  const [gender, setGender] = useState<"" | "male" | "female">("");
+  const [birthMonth, setBirthMonth] = useState("");
+  const [plateNo, setPlateNo] = useState("");
+  const [licenseIssueMonth, setLicenseIssueMonth] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,6 +70,29 @@ export default function RegisterPage() {
       setError("密码长度不能少于6位");
       return;
     }
+    // 司机需填写完整资料，供审核与后续抢单筛选
+    if (role === "supplier") {
+      if (realName.trim().length < 2) {
+        setError("请输入真实姓名（2-20 个字）");
+        return;
+      }
+      if (!gender) {
+        setError("请选择性别");
+        return;
+      }
+      if (!birthMonth) {
+        setError("请选择出生年月");
+        return;
+      }
+      if (!plateNo.trim()) {
+        setError("请输入车牌号码");
+        return;
+      }
+      if (!licenseIssueMonth) {
+        setError("请选择获得驾驶证年月");
+        return;
+      }
+    }
     if (!agreed) {
       setError("请先阅读并同意《用户协议》和《隐私政策》");
       return;
@@ -77,6 +106,15 @@ export default function RegisterPage() {
         name,
         password,
         role,
+        ...(role === "supplier"
+          ? {
+              real_name: realName.trim(),
+              gender,
+              birth_month: birthMonth,
+              plate_no: plateNo.trim().toUpperCase(),
+              license_issue_month: licenseIssueMonth,
+            }
+          : {}),
       } as RegisterRequest & { password?: string });
       setTokens(tokenResp.access_token, tokenResp.refresh_token);
 
@@ -175,6 +213,74 @@ export default function RegisterPage() {
                 disabled={loading}
               />
             </div>
+            {/* 司机资料：用于审核与后续筛选抢单司机 */}
+            {role === "supplier" && (
+              <div className="space-y-3 rounded-xl border border-gray-200 bg-gray-50/70 p-3">
+                <div>
+                  <p className="text-sm font-medium">司机信息</p>
+                  <p className="mt-0.5 text-xs text-gray-500">
+                    请填写真实信息，用于资质审核与订单匹配；手机号使用上方填写的号码。
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">真实姓名</label>
+                  <Input
+                    type="text"
+                    placeholder="请输入证件上的真实姓名"
+                    value={realName}
+                    maxLength={20}
+                    onChange={(e) => setRealName(e.target.value)}
+                    disabled={loading}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">性别</label>
+                  <select
+                    className="w-full rounded-xl border border-input bg-card px-3.5 py-2.5 text-sm shadow-sm focus-visible:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25"
+                    value={gender}
+                    onChange={(e) =>
+                      setGender(e.target.value as "" | "male" | "female")
+                    }
+                    disabled={loading}
+                  >
+                    <option value="">请选择性别</option>
+                    <option value="male">男</option>
+                    <option value="female">女</option>
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">出生年月</label>
+                    <Input
+                      type="month"
+                      value={birthMonth}
+                      onChange={(e) => setBirthMonth(e.target.value)}
+                      disabled={loading}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">获得驾驶证年月</label>
+                    <Input
+                      type="month"
+                      value={licenseIssueMonth}
+                      onChange={(e) => setLicenseIssueMonth(e.target.value)}
+                      disabled={loading}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">车牌号码</label>
+                  <Input
+                    type="text"
+                    placeholder="如：粤B12345"
+                    value={plateNo}
+                    maxLength={10}
+                    onChange={(e) => setPlateNo(e.target.value.toUpperCase())}
+                    disabled={loading}
+                  />
+                </div>
+              </div>
+            )}
             {error && <p className="text-sm text-red-500">{error}</p>}
             <label className="flex cursor-pointer items-start gap-2 text-xs leading-relaxed text-gray-500">
               <input

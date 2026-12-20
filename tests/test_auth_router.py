@@ -13,6 +13,15 @@ from umcp_core.transport.auth import JwtService
 from umcp_core.transport.errors import register_exception_handlers
 from umcp_core.transport.routers.auth import router
 
+# 司机注册必填资料（测试用）
+DRIVER_PROFILE = {
+    "real_name": "张师傅",
+    "gender": "male",
+    "birth_month": "1985-06",
+    "plate_no": "粤B12345",
+    "license_issue_month": "2008-09",
+}
+
 
 def _make_app() -> FastAPI:
     server = UMCPServer()
@@ -271,7 +280,12 @@ class TestRegister:
         client = TestClient(app)
         resp = client.post(
             "/api/v1/auth/register",
-            json={"phone": "13900000021", "name": "司机甲", "role": "supplier"},
+            json={
+                "phone": "13900000021",
+                "name": "司机甲",
+                "role": "supplier",
+                **DRIVER_PROFILE,
+            },
         )
         assert resp.status_code == 200
         token = resp.json()["data"]["access_token"]
@@ -307,6 +321,67 @@ class TestRegister:
         )
         assert resp.status_code == 401
         assert "注册身份" in resp.json()["message"]
+
+    def test_register_supplier_requires_driver_profile(self):
+        """司机注册必须提交完整资料，缺失时拒绝注册。"""
+        app = _make_app()
+        client = TestClient(app)
+        resp = client.post(
+            "/api/v1/auth/register",
+            json={"phone": "13900000024", "name": "缺资料司机", "role": "supplier"},
+        )
+        assert resp.status_code == 401
+        assert "真实姓名" in resp.json()["message"]
+
+    def test_register_supplier_stores_driver_profile(self):
+        """司机资料随注册保存到用户元数据，供后续筛选抢单司机。"""
+        app = _make_app()
+        client = TestClient(app)
+        resp = client.post(
+            "/api/v1/auth/register",
+            json={
+                "phone": "13900000025",
+                "name": "资料司机",
+                "role": "supplier",
+                **DRIVER_PROFILE,
+            },
+        )
+        assert resp.status_code == 200, resp.json()
+
+        user = app.state.server.user_repo.find_by_phone("13900000025")
+        assert user is not None
+        profile = user.metadata["driver_profile"]
+        assert profile["real_name"] == DRIVER_PROFILE["real_name"]
+        assert profile["gender"] == "male"
+        assert profile["birth_month"] == DRIVER_PROFILE["birth_month"]
+        assert profile["plate_no"] == DRIVER_PROFILE["plate_no"]
+        assert profile["license_issue_month"] == DRIVER_PROFILE["license_issue_month"]
+
+    def test_register_supplier_rejects_invalid_month(self):
+        """出生年月/领证年月格式不正确时拒绝注册。"""
+        app = _make_app()
+        client = TestClient(app)
+        resp = client.post(
+            "/api/v1/auth/register",
+            json={
+                "phone": "13900000026",
+                "name": "月份错误",
+                "role": "supplier",
+                **{**DRIVER_PROFILE, "birth_month": "1985/06"},
+            },
+        )
+        assert resp.status_code == 401
+        assert "出生年月" in resp.json()["message"]
+
+    def test_register_demander_does_not_require_driver_profile(self):
+        """客户注册无需司机资料。"""
+        app = _make_app()
+        client = TestClient(app)
+        resp = client.post(
+            "/api/v1/auth/register",
+            json={"phone": "13900000027", "name": "客户乙", "role": "demander"},
+        )
+        assert resp.status_code == 200
 
     def test_register_duplicate_phone_returns_401(self):
         app = _make_app()
@@ -755,7 +830,12 @@ class TestUserInfoUpdateChain:
 
         reg_resp = client.post(
             "/api/v1/auth/register",
-            json={"phone": "13900000110", "name": "收款码测试", "role": "supplier"},
+            json={
+                "phone": "13900000110",
+                "name": "收款码测试",
+                "role": "supplier",
+                **DRIVER_PROFILE,
+            },
         )
         assert reg_resp.status_code == 200, f"注册失败: {reg_resp.json()}"
         token = reg_resp.json()["data"]["access_token"]
@@ -792,7 +872,12 @@ class TestUserInfoUpdateChain:
         client = TestClient(app)
         reg_resp = client.post(
             "/api/v1/auth/register",
-            json={"phone": "13900000111", "name": "收款码格式", "role": "supplier"},
+            json={
+                "phone": "13900000111",
+                "name": "收款码格式",
+                "role": "supplier",
+                **DRIVER_PROFILE,
+            },
         )
         token = reg_resp.json()["data"]["access_token"]
         resp = client.post(

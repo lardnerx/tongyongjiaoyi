@@ -45,10 +45,19 @@ def _headers(user_id: str, *, roles: list[str] | None = None) -> dict[str, str]:
 
 
 def _register(client, phone: str, name: str, password: str, role: str = "demander"):
-    resp = client.post(
-        "/api/v1/auth/register",
-        json={"phone": phone, "name": name, "password": password, "role": role},
-    )
+    body = {"phone": phone, "name": name, "password": password, "role": role}
+    if role == "supplier":
+        # 司机注册需提交完整资料（真实姓名/性别/出生年月/车牌/领证年月）
+        body.update(
+            {
+                "real_name": name,
+                "gender": "male",
+                "birth_month": "1985-06",
+                "plate_no": "粤B12345",
+                "license_issue_month": "2008-09",
+            }
+        )
+    resp = client.post("/api/v1/auth/register", json=body)
     assert resp.status_code == 200, resp.text
     return resp.json()["data"]
 
