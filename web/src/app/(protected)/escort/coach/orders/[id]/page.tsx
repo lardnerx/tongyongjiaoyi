@@ -7,6 +7,7 @@ import { useAuthStore } from "@/lib/auth-store";
 import { useOrder, useReviews, useInvalidateOrder } from "@/hooks/use-orders";
 import { useDeal, useConfirmDeal, useRejectDeal } from "@/hooks/use-scheduled";
 import { useSendFriendRequest } from "@/hooks/use-friends";
+import { useCreateConversation } from "@/hooks/use-messages";
 import { useWsEvent } from "@/hooks/use-ws-events";
 import { OrderStatusBadge } from "@/components/order-status-badge";
 import { NavigationDialog } from "@/components/navigation-dialog";
@@ -38,6 +39,16 @@ export default function CoachOrderDetailPage() {
   const confirmDeal = useConfirmDeal();
   const rejectDeal = useRejectDeal();
   const sendFriendRequest = useSendFriendRequest();
+
+  // 站内信：与下单客户沟通（会话已存在则直接复用）
+  const createConversation = useCreateConversation();
+  const handleMessageDemander = () => {
+    if (!order?.demander_id) return;
+    createConversation.mutate(
+      { peerUserId: order.demander_id, taskId },
+      { onSuccess: (res) => router.push(`/messages/${res.conversation_id}`) }
+    );
+  };
 
   useWsEvent("task.completed", () => invalidate());
   useWsEvent("task.cancelled", () => invalidate());
@@ -164,6 +175,14 @@ export default function CoachOrderDetailPage() {
             <span className="flex flex-wrap items-center justify-end gap-2">
               <span>{order.demander_name || "未命名客户"}</span>
               {order.demander_phone && <CallLink phone={order.demander_phone} />}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleMessageDemander}
+                disabled={createConversation.isPending}
+              >
+                发消息
+              </Button>
             </span>
           </div>
           <div className="flex justify-between">

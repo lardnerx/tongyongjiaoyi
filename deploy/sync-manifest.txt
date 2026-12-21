@@ -136,3 +136,8 @@ src/umcp_core/events/types.py
 src/umcp_core/fsm/task_fsm.py
 web/src/components/navigation-dialog.tsx
 web/src/components/call-link.tsx
+src/umcp_core/transport/routers/messages.py
+web/src/app/(protected)/messages/[id]/page.tsx
+web/src/app/(protected)/messages/page.tsx
+web/src/hooks/use-messages.ts
+web/src/types/messages.ts

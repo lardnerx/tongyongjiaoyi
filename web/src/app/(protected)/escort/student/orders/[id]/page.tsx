@@ -6,6 +6,7 @@ import { useAuthStore } from "@/lib/auth-store";
 import { useOrder, useReviews, useInvalidateOrder } from "@/hooks/use-orders";
 import { useDeal } from "@/hooks/use-scheduled";
 import { useSendFriendRequest } from "@/hooks/use-friends";
+import { useCreateConversation } from "@/hooks/use-messages";
 import { useWsEvent } from "@/hooks/use-ws-events";
 import { useOrderRealtimeStore } from "@/lib/order-realtime-store";
 import { apiClient } from "@/lib/api-client";
@@ -97,6 +98,16 @@ export default function StudentOrderDetailPage() {
 
   const sendFriendRequest = useSendFriendRequest();
 
+  // 站内信：与接单司机沟通（会话已存在则直接复用）
+  const createConversation = useCreateConversation();
+  const handleMessageDriver = () => {
+    if (!order?.assigned_resource_id) return;
+    createConversation.mutate(
+      { peerUserId: order.assigned_resource_id, taskId },
+      { onSuccess: (res) => router.push(`/messages/${res.conversation_id}`) }
+    );
+  };
+
   const cancelRules = useCancelRules();
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   // 超时与取消策略按订单类别区分：陪驾 escort、上门/应急服务 service
@@ -183,6 +194,14 @@ export default function StudentOrderDetailPage() {
                 {order.assigned_resource_phone && (
                   <CallLink phone={order.assigned_resource_phone} />
                 )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleMessageDriver}
+                  disabled={createConversation.isPending}
+                >
+                  发消息
+                </Button>
               </span>
             </div>
           )}

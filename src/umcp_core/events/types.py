@@ -65,6 +65,9 @@ class EventType(str, Enum):
     FRIEND_REQUEST_REJECTED = "friend_request.rejected"
     FRIEND_REMOVED = "friend.removed"
 
+    # 站内信（司机与客户沟通）
+    MESSAGE_CREATED = "message.created"
+
     # 签到签退（陪驾 MVP 扩展）
     CHECK_IN = "check_in"
     CHECK_OUT = "check_out"

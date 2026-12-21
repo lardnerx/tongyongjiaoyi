@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "@/lib/auth-store";
 import { apiClient } from "@/lib/api-client";
+import { useUnreadCount } from "@/hooks/use-messages";
 import AvatarUpload from "@/components/avatar-upload";
 import CoachBusinessPreferences from "@/components/coach-business-preferences";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,8 @@ export default function ProfilePage() {
     enabled: activeRole === "supplier" && !!user?.user_id,
     staleTime: 0,
   });
+
+  const { data: unreadCount } = useUnreadCount({ enabled: !!user?.user_id });
 
   // 昵称编辑：订单详情等处展示的是这里保存的名称
   const [editingName, setEditingName] = useState(false);
@@ -385,6 +388,32 @@ export default function ProfilePage() {
                 <path d="M9 12h6M9 16h6" />
               </svg>
               我的订单
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full justify-start"
+              onClick={() => router.push("/messages")}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="mr-2"
+              >
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+              消息中心
+              {!!unreadCount && (
+                <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-xs text-white">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
             </Button>
             <Button
               variant="outline"

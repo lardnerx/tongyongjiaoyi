@@ -49,6 +49,7 @@ WS_PUSHABLE_EVENTS: set[EventType] = {
     EventType.FRIEND_REQUEST_ACCEPTED,
     EventType.FRIEND_REQUEST_REJECTED,
     EventType.FRIEND_REMOVED,
+    EventType.MESSAGE_CREATED,
 }
 
 
