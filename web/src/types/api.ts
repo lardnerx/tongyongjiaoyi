@@ -62,6 +62,18 @@ export interface RegisterRequest {
   plate_no?: string;
   /** 获得驾驶证年月 YYYY-MM */
   license_issue_month?: string;
+  /** 车型（如：丰田卡罗拉） */
+  car_model?: string;
+  /** 车辆启用时间 YYYY-MM */
+  vehicle_use_month?: string;
+  /** 服务地区（目前仅支持深圳） */
+  region?: string;
+  /** 驾驶证照片地址（先调 /auth/driver-docs 上传获取） */
+  driving_license_url?: string;
+  /** 行驶证照片地址 */
+  vehicle_license_url?: string;
+  /** 网约车驾驶证照片地址 */
+  ride_hailing_license_url?: string;
 }
 
 /** 刷新令牌请求。 */

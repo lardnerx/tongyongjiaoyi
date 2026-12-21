@@ -47,7 +47,7 @@ def _headers(user_id: str, *, roles: list[str] | None = None) -> dict[str, str]:
 def _register(client, phone: str, name: str, password: str, role: str = "demander"):
     body = {"phone": phone, "name": name, "password": password, "role": role}
     if role == "supplier":
-        # 司机注册需提交完整资料（真实姓名/性别/出生年月/车牌/领证年月）
+        # 司机注册需提交完整资料（身份/车辆/证件）
         body.update(
             {
                 "real_name": name,
@@ -55,6 +55,12 @@ def _register(client, phone: str, name: str, password: str, role: str = "demande
                 "birth_month": "1985-06",
                 "plate_no": "粤B12345",
                 "license_issue_month": "2008-09",
+                "car_model": "丰田卡罗拉 1.8L",
+                "vehicle_use_month": "2020-05",
+                "region": "深圳",
+                "driving_license_url": "/api/v1/uploads/driver_docs/test_driving.png",
+                "vehicle_license_url": "/api/v1/uploads/driver_docs/test_vehicle.png",
+                "ride_hailing_license_url": "/api/v1/uploads/driver_docs/test_ride.png",
             }
         )
     resp = client.post("/api/v1/auth/register", json=body)

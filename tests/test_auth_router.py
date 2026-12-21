@@ -20,6 +20,12 @@ DRIVER_PROFILE = {
     "birth_month": "1985-06",
     "plate_no": "粤B12345",
     "license_issue_month": "2008-09",
+    "car_model": "丰田卡罗拉 1.8L",
+    "vehicle_use_month": "2020-05",
+    "region": "深圳",
+    "driving_license_url": "/api/v1/uploads/driver_docs/driving_license_test.png",
+    "vehicle_license_url": "/api/v1/uploads/driver_docs/vehicle_license_test.png",
+    "ride_hailing_license_url": "/api/v1/uploads/driver_docs/ride_hailing_license_test.png",
 }
 
 
@@ -356,6 +362,47 @@ class TestRegister:
         assert profile["birth_month"] == DRIVER_PROFILE["birth_month"]
         assert profile["plate_no"] == DRIVER_PROFILE["plate_no"]
         assert profile["license_issue_month"] == DRIVER_PROFILE["license_issue_month"]
+        assert profile["car_model"] == DRIVER_PROFILE["car_model"]
+        assert profile["vehicle_use_month"] == DRIVER_PROFILE["vehicle_use_month"]
+        assert profile["region"] == "深圳"
+        assert profile["driving_license_url"] == DRIVER_PROFILE["driving_license_url"]
+        assert profile["vehicle_license_url"] == DRIVER_PROFILE["vehicle_license_url"]
+        assert (
+            profile["ride_hailing_license_url"]
+            == DRIVER_PROFILE["ride_hailing_license_url"]
+        )
+
+    def test_register_supplier_requires_driver_docs(self):
+        """未上传证件照片时拒绝司机注册。"""
+        app = _make_app()
+        client = TestClient(app)
+        resp = client.post(
+            "/api/v1/auth/register",
+            json={
+                "phone": "13900000028",
+                "name": "缺证件司机",
+                "role": "supplier",
+                **{**DRIVER_PROFILE, "vehicle_license_url": ""},
+            },
+        )
+        assert resp.status_code == 401
+        assert "行驶证" in resp.json()["message"]
+
+    def test_register_supplier_rejects_unsupported_region(self):
+        """地区暂只支持深圳。"""
+        app = _make_app()
+        client = TestClient(app)
+        resp = client.post(
+            "/api/v1/auth/register",
+            json={
+                "phone": "13900000029",
+                "name": "异地司机",
+                "role": "supplier",
+                **{**DRIVER_PROFILE, "region": "广州"},
+            },
+        )
+        assert resp.status_code == 401
+        assert "深圳" in resp.json()["message"]
 
     def test_register_supplier_rejects_invalid_month(self):
         """出生年月/领证年月格式不正确时拒绝注册。"""
@@ -887,6 +934,42 @@ class TestUserInfoUpdateChain:
         )
         assert resp.status_code == 401
         assert "仅支持图片" in resp.json()["message"]
+
+    def test_upload_driver_doc(self):
+        """司机证件照片上传成功并落盘（注册前无需登录）。"""
+        import os
+        from pathlib import Path
+
+        app = _make_app()
+        client = TestClient(app)
+        image = self._make_test_image()
+        resp = client.post(
+            "/api/v1/auth/driver-docs?kind=driving_license",
+            files={"file": ("license.png", image, "image/png")},
+        )
+        assert resp.status_code == 200, resp.json()
+        url = resp.json()["data"]["url"]
+        assert url.startswith("/api/v1/uploads/driver_docs/")
+        filepath = (
+            Path(__file__).resolve().parent.parent
+            / "uploads"
+            / "driver_docs"
+            / url.split("/")[-1]
+        )
+        assert filepath.exists(), f"证件照片未落盘: {filepath}"
+        os.remove(filepath)
+
+    def test_upload_driver_doc_rejects_invalid_kind(self):
+        """证件类型不合法时拒绝上传。"""
+        app = _make_app()
+        client = TestClient(app)
+        image = self._make_test_image()
+        resp = client.post(
+            "/api/v1/auth/driver-docs?kind=id_card",
+            files={"file": ("x.png", image, "image/png")},
+        )
+        assert resp.status_code == 401
+        assert "证件类型" in resp.json()["message"]
 
     def test_upload_without_auth_returns_401(self):
         """未认证用户上传头像应返回 401。"""

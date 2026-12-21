@@ -25,6 +25,15 @@ const ROLE_OPTIONS = [
   },
 ] as const;
 
+/** 司机证件：驾驶证、行驶证、网约车驾驶证。 */
+const DRIVER_DOC_FIELDS = [
+  { kind: "driving_license", label: "驾驶证" },
+  { kind: "vehicle_license", label: "行驶证" },
+  { kind: "ride_hailing_license", label: "网约车驾驶证" },
+] as const;
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
+
 export default function RegisterPage() {
   const router = useRouter();
   const { setTokens, setUser } = useAuthStore();
@@ -38,9 +47,44 @@ export default function RegisterPage() {
   const [birthMonth, setBirthMonth] = useState("");
   const [plateNo, setPlateNo] = useState("");
   const [licenseIssueMonth, setLicenseIssueMonth] = useState("");
+  // 车型、车辆启用时间、服务地区
+  const [carModel, setCarModel] = useState("");
+  const [vehicleUseMonth, setVehicleUseMonth] = useState("");
+  const [region, setRegion] = useState("");
+  // 证件照片地址（kind -> url），选择后立即上传
+  const [docUrls, setDocUrls] = useState<Record<string, string>>({});
+  const [uploadingDoc, setUploadingDoc] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // 上传司机证件照片（注册前调用，无需登录）
+  const handleDocSelect = async (kind: string, file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setError("证件照片仅支持图片文件");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError("证件照片不能超过 5MB");
+      return;
+    }
+    setError(null);
+    setUploadingDoc(kind);
+    try {
+      const formData = new FormData();
+      formData.append("file", file, file.name || "doc.png");
+      const resp = await apiClient.upload<{ url: string }>(
+        `/auth/driver-docs?kind=${kind}`,
+        formData
+      );
+      setDocUrls((prev) => ({ ...prev, [kind]: resp.url }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "证件上传失败，请重试");
+    } finally {
+      setUploadingDoc("");
+    }
+  };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,6 +136,24 @@ export default function RegisterPage() {
         setError("请选择获得驾驶证年月");
         return;
       }
+      if (carModel.trim().length < 2) {
+        setError("请输入车型（2-30 个字）");
+        return;
+      }
+      if (!vehicleUseMonth) {
+        setError("请选择车辆启用时间");
+        return;
+      }
+      if (!region) {
+        setError("请选择服务地区（目前仅支持深圳）");
+        return;
+      }
+      for (const doc of DRIVER_DOC_FIELDS) {
+        if (!docUrls[doc.kind]) {
+          setError(`请上传${doc.label}照片`);
+          return;
+        }
+      }
     }
     if (!agreed) {
       setError("请先阅读并同意《用户协议》和《隐私政策》");
@@ -113,6 +175,12 @@ export default function RegisterPage() {
               birth_month: birthMonth,
               plate_no: plateNo.trim().toUpperCase(),
               license_issue_month: licenseIssueMonth,
+              car_model: carModel.trim(),
+              vehicle_use_month: vehicleUseMonth,
+              region,
+              driving_license_url: docUrls["driving_license"],
+              vehicle_license_url: docUrls["vehicle_license"],
+              ride_hailing_license_url: docUrls["ride_hailing_license"],
             }
           : {}),
       } as RegisterRequest & { password?: string });
@@ -278,6 +346,93 @@ export default function RegisterPage() {
                     onChange={(e) => setPlateNo(e.target.value.toUpperCase())}
                     disabled={loading}
                   />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">车型</label>
+                  <Input
+                    type="text"
+                    placeholder="如：丰田卡罗拉 1.8L"
+                    value={carModel}
+                    maxLength={30}
+                    onChange={(e) => setCarModel(e.target.value)}
+                    disabled={loading}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">车辆启用时间</label>
+                    <Input
+                      type="month"
+                      value={vehicleUseMonth}
+                      onChange={(e) => setVehicleUseMonth(e.target.value)}
+                      disabled={loading}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">服务地区</label>
+                    <select
+                      className="w-full rounded-xl border border-input bg-card px-3.5 py-2.5 text-sm shadow-sm focus-visible:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25"
+                      value={region}
+                      onChange={(e) => setRegion(e.target.value)}
+                      disabled={loading}
+                    >
+                      <option value="">请选择地区</option>
+                      <option value="深圳">深圳</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">证件照片</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {DRIVER_DOC_FIELDS.map((doc) => {
+                      const url = docUrls[doc.kind];
+                      const uploading = uploadingDoc === doc.kind;
+                      return (
+                        <div key={doc.kind} className="space-y-1">
+                          <div className="relative flex h-20 items-center justify-center overflow-hidden rounded-lg border border-dashed border-gray-300 bg-white">
+                            {url ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={`${API_BASE_URL.replace("/api/v1", "")}${url}`}
+                                alt={doc.label}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <span className="text-xs text-gray-400">未上传</span>
+                            )}
+                            {uploading && (
+                              <span className="absolute inset-0 flex items-center justify-center bg-white/75 text-xs text-gray-600">
+                                上传中...
+                              </span>
+                            )}
+                          </div>
+                          <label
+                            className={`block cursor-pointer rounded-md border border-gray-300 bg-white py-1 text-center text-xs ${
+                              loading || uploading
+                                ? "cursor-not-allowed text-gray-300"
+                                : "text-gray-600 hover:border-gray-400"
+                            }`}
+                          >
+                            {url ? `重新上传${doc.label}` : `上传${doc.label}`}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              disabled={loading || uploading}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                e.target.value = "";
+                                void handleDocSelect(doc.kind, file);
+                              }}
+                            />
+                          </label>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="text-xs text-gray-400">
+                    请上传清晰完整的证件照片，仅用于资质审核，不会对外展示。
+                  </p>
                 </div>
               </div>
             )}

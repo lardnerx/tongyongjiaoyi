@@ -33,6 +33,10 @@ logger = logging.getLogger(__name__)
 AVATAR_DIR = Path(__file__).resolve().parent.parent.parent.parent.parent / "uploads" / "avatars"
 # 司机收款码存储目录
 PAYMENT_QR_DIR = Path(__file__).resolve().parent.parent.parent.parent.parent / "uploads" / "payment_qr"
+# 司机证件存储目录（驾驶证/行驶证/网约车驾驶证）
+DRIVER_DOC_DIR = Path(__file__).resolve().parent.parent.parent.parent.parent / "uploads" / "driver_docs"
+DRIVER_DOC_URL_PREFIX = "/api/v1/uploads/driver_docs/"
+DRIVER_DOC_KINDS = {"driving_license", "vehicle_license", "ride_hailing_license"}
 
 router = APIRouter()
 
@@ -79,6 +83,15 @@ class RegisterRequest(BaseModel):
     birth_month: str = ""
     plate_no: str = ""
     license_issue_month: str = ""
+    # 车型与车辆启用时间（年月）
+    car_model: str = ""
+    vehicle_use_month: str = ""
+    # 服务地区：目前仅开放深圳
+    region: str = ""
+    # 证件照片地址（先调 /auth/driver-docs 上传获取）
+    driving_license_url: str = ""
+    vehicle_license_url: str = ""
+    ride_hailing_license_url: str = ""
 
 
 class RefreshRequest(BaseModel):
@@ -90,6 +103,9 @@ MONTH_PATTERN = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 
 # 性别取值归一（前端传 male/female，兼容中文）
 GENDER_ALIASES = {"male": "male", "female": "female", "男": "male", "女": "female"}
+
+# 服务地区：目前仅开放深圳
+REGION_ALIASES = {"深圳": "深圳", "shenzhen": "深圳"}
 
 
 def _validate_month(value: str, field: str) -> str:
@@ -104,8 +120,16 @@ def _validate_month(value: str, field: str) -> str:
     return text
 
 
+def _validate_driver_doc(url: str, label: str) -> str:
+    """校验证件照片地址来自本平台上传接口。"""
+    text = url.strip()
+    if not text.startswith(DRIVER_DOC_URL_PREFIX):
+        raise InvalidCredentialError(message=f"请上传{label}照片")
+    return text
+
+
 def _validate_driver_profile(req: RegisterRequest) -> dict[str, str]:
-    """校验司机注册资料：真实姓名、性别、出生年月、车牌号、领证年月。"""
+    """校验司机注册资料，含车辆信息与证件照片。"""
     real_name = req.real_name.strip()
     if not 2 <= len(real_name) <= 20:
         raise InvalidCredentialError(message="请输入真实姓名（2-20 个字）")
@@ -119,12 +143,27 @@ def _validate_driver_profile(req: RegisterRequest) -> dict[str, str]:
     license_issue_month = _validate_month(req.license_issue_month, "获得驾驶证年月")
     if license_issue_month <= birth_month:
         raise InvalidCredentialError(message="获得驾驶证年月应晚于出生年月")
+    car_model = req.car_model.strip()
+    if not 2 <= len(car_model) <= 30:
+        raise InvalidCredentialError(message="请输入车型（2-30 个字）")
+    vehicle_use_month = _validate_month(req.vehicle_use_month, "车辆启用时间")
+    region = REGION_ALIASES.get(req.region.strip().lower())
+    if region is None:
+        raise InvalidCredentialError(message="请选择服务地区（目前仅支持深圳）")
     return {
         "real_name": real_name,
         "gender": gender,
         "birth_month": birth_month,
         "plate_no": plate_no,
         "license_issue_month": license_issue_month,
+        "car_model": car_model,
+        "vehicle_use_month": vehicle_use_month,
+        "region": region,
+        "driving_license_url": _validate_driver_doc(req.driving_license_url, "驾驶证"),
+        "vehicle_license_url": _validate_driver_doc(req.vehicle_license_url, "行驶证"),
+        "ride_hailing_license_url": _validate_driver_doc(
+            req.ride_hailing_license_url, "网约车驾驶证"
+        ),
     }
 
 
@@ -486,3 +525,34 @@ async def upload_payment_qr(
     server.user_repo.save(user)
     logger.info("司机上传收款码 user_id=%s url=%s", user.user_id, qr_url)
     return ok({"payment_qr_url": qr_url})
+
+
+@router.post("/driver-docs", response_model=Envelope[dict])
+async def upload_driver_doc(
+    kind: str,
+    file: UploadFile = File(...),
+) -> Envelope[dict]:
+    """上传司机证件照片（注册前调用，无需登录，最大 5MB）。
+
+    kind 取值：driving_license（驾驶证）、vehicle_license（行驶证）、
+    ride_hailing_license（网约车驾驶证）。返回图片地址供注册接口引用。
+    """
+    if kind not in DRIVER_DOC_KINDS:
+        raise InvalidCredentialError(message="证件类型不正确")
+    content_type = file.content_type or ""
+    if not content_type.startswith("image/"):
+        raise InvalidCredentialError(message="仅支持图片文件")
+    raw = await file.read()
+    if not raw:
+        raise InvalidCredentialError(message="文件内容为空")
+    if len(raw) > 5 * 1024 * 1024:
+        raise InvalidCredentialError(message="证件照片不能超过 5MB")
+
+    ext = Path(file.filename or "doc.png").suffix or ".png"
+    filename = f"{kind}_{uuid.uuid4().hex}{ext}"
+    DRIVER_DOC_DIR.mkdir(parents=True, exist_ok=True)
+    with open(DRIVER_DOC_DIR / filename, "wb") as f:
+        f.write(raw)
+    url = f"{DRIVER_DOC_URL_PREFIX}{filename}"
+    logger.info("司机证件上传 kind=%s url=%s", kind, url)
+    return ok({"url": url})
