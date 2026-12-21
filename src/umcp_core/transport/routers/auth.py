@@ -12,10 +12,12 @@ from typing import Any
 import jwt as pyjwt
 from fastapi import APIRouter, Depends, Request, UploadFile, File
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from umcp_core.core.base import User
 from umcp_core.core.domain import Credential
 from umcp_core.server import UMCPServer
+from umcp_core.transport import sms_code
 from umcp_core.transport.deps import get_current_user, get_jwt_service, get_server
 from umcp_core.transport.auth import JwtService, user_from_claims
 from umcp_core.transport.errors import (
@@ -75,6 +77,8 @@ class RegisterRequest(BaseModel):
     phone: str
     name: str
     password: str = ""
+    # 注册短信验证码（配置短信服务商时必填）
+    verify_code: str = ""
     # 注册身份：demander（客户/会员）或 supplier（司机）；为空时兼容旧逻辑授予双角色
     role: str = ""
     # 司机注册资料（role=supplier 时必填，用于后续筛选抢单司机）
@@ -96,6 +100,12 @@ class RegisterRequest(BaseModel):
 
 class RefreshRequest(BaseModel):
     refresh_token: str
+
+
+class SmsCodeRequest(BaseModel):
+    """注册短信验证码请求。"""
+
+    phone: str
 
 
 # 年月格式：YYYY-MM
@@ -212,9 +222,33 @@ async def login(
     return ok(tokens)
 
 
+@router.post("/sms-code", response_model=Envelope)
+async def send_register_sms_code(
+    req: SmsCodeRequest,
+    request: Request,
+    server: UMCPServer = Depends(get_server),
+) -> Envelope:
+    """发送注册短信验证码（短信验证码仅用于注册，不用于登录或找回密码）。"""
+    phone = req.phone.strip()
+    if not CN_MOBILE_PATTERN.fullmatch(phone):
+        raise InvalidCredentialError(message="请输入正确的 11 位大陆手机号")
+    if server.user_repo is not None and server.user_repo.find_by_phone(phone) is not None:
+        raise ValidationError(message="该手机号已注册，请直接登录")
+    # 测试或嵌入式场景可能未注入 TransportConfig，此时短信服务不可用
+    config = getattr(request.app.state, "config", None)
+    if config is None:
+        raise ValidationError(message="短信服务未配置，暂时无法发送验证码")
+    try:
+        result = await run_in_threadpool(sms_code.send_register_code, phone, config)
+    except ValueError as e:
+        raise ValidationError(message=str(e)) from e
+    return ok(result)
+
+
 @router.post("/register", response_model=Envelope[TokenResponse])
 async def register(
     req: RegisterRequest,
+    request: Request,
     server: UMCPServer = Depends(get_server),
     jwt_service: JwtService = Depends(get_jwt_service),
 ) -> Envelope[TokenResponse]:
@@ -227,6 +261,16 @@ async def register(
         raise InvalidCredentialError(message="注册身份不正确，请选择客户或司机")
     # 司机注册需提交完整资料，供后续筛选/匹配抢单司机
     driver_profile = _validate_driver_profile(req) if role == "supplier" else None
+    # 注册短信验证码：配置了短信服务商时强制校验（短信仅用于注册）
+    config = getattr(request.app.state, "config", None)
+    if config is not None and sms_code.sms_configured(config):
+        code = req.verify_code.strip()
+        if not code:
+            raise InvalidCredentialError(message="请输入短信验证码")
+        try:
+            sms_code.verify_register_code(phone, code)
+        except ValueError as e:
+            raise InvalidCredentialError(message=str(e)) from e
     credential = Credential(type="phone", token=phone)
     credential.payload["role"] = role
     if req.password:

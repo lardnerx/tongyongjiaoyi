@@ -52,6 +52,10 @@ _PROVIDER_IHUYI = "ihuyi"
 _PROVIDER_ALIYUN = "aliyun"
 
 
+class SmsSendError(RuntimeError):
+    """短信发送失败（验证码场景需要让调用方感知失败）。"""
+
+
 class SmsChannel(NotificationChannel):
     """短信通知渠道。
 
@@ -146,6 +150,74 @@ class SmsChannel(NotificationChannel):
                 self._send_via_aliyun(phone, template_params)
         else:
             self._send_via_console(phone, user_id, notification, template_params)
+
+    def send_code(self, phone: str, code: str, ttl_minutes: int = 5) -> None:
+        """向指定手机号发送注册验证码。
+
+        与 send() 不同，这里直接指定手机号（注册时用户尚未创建），
+        不走 user_id → 手机号解析，也不做渠道内限流（限流由调用方控制）。
+        未配置凭证时只在日志输出；发送失败抛 SmsSendError。
+        """
+        if not self._production:
+            logger.warning("[SMS][DEV] 注册验证码 phone=%s code=%s", phone, code)
+            return
+        content = f"您的注册验证码是 {code}，{ttl_minutes} 分钟内有效，请勿向他人泄露。"
+        if self._provider == _PROVIDER_IHUYI:
+            self._send_code_via_ihuyi(phone, content)
+        else:
+            self._send_code_via_aliyun(phone, code)
+
+    def _send_code_via_ihuyi(self, phone: str, content: str) -> None:
+        """互亿无线发送验证码，失败抛 SmsSendError。"""
+        import httpx
+
+        data = {
+            "account": self._api_id,
+            "password": self._api_key,
+            "mobile": phone,
+            "content": content,
+            "format": "json",
+        }
+        if self._sign:
+            data["sign"] = self._sign
+        try:
+            response = httpx.post(_IHUYI_SMS_ENDPOINT, data=data, timeout=10.0)
+            result = response.json()
+        except Exception as e:
+            logger.error("[SMS] 验证码发送失败: phone=%s error=%s", phone, e)
+            raise SmsSendError("短信发送失败，请稍后重试") from e
+        if result.get("code") != 2:
+            logger.error(
+                "[SMS] 验证码发送失败: phone=%s code=%s msg=%s",
+                phone, result.get("code"), result.get("msg"),
+            )
+            raise SmsSendError("短信发送失败，请稍后重试")
+        logger.info("[SMS] 验证码已发送: phone=%s smsid=%s", phone, result.get("smsid", ""))
+
+    def _send_code_via_aliyun(self, phone: str, code: str) -> None:
+        """阿里云发送验证码（模板参数 code），失败抛 SmsSendError。"""
+        import httpx
+
+        params = self._build_request_params(phone, {"code": code})
+        sorted_keys = sorted(params.keys())
+        canonicalized_query = "&".join(
+            f"{quote(k, safe='')}={quote(params[k], safe='')}" for k in sorted_keys
+        )
+        string_to_sign = f"GET&{quote('/', safe='')}&{quote(canonicalized_query, safe='')}"
+        params["Signature"] = self._sign_aliyun(string_to_sign)
+        try:
+            response = httpx.get(_ALIYUN_SMS_ENDPOINT, params=params, timeout=10.0)
+            result = response.json()
+        except Exception as e:
+            logger.error("[SMS] 验证码发送失败: phone=%s error=%s", phone, e)
+            raise SmsSendError("短信发送失败，请稍后重试") from e
+        if result.get("Code") != "OK":
+            logger.error(
+                "[SMS] 验证码发送失败: phone=%s code=%s message=%s",
+                phone, result.get("Code"), result.get("Message"),
+            )
+            raise SmsSendError("短信发送失败，请稍后重试")
+        logger.info("[SMS] 验证码已发送: phone=%s biz_id=%s", phone, result.get("BizId", ""))
 
     def _resolve_phone(self, user_id: str) -> str:
         """将 user_id 解析为手机号。"""

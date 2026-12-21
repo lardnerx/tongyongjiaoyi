@@ -50,6 +50,8 @@ export interface LoginRequest {
 export interface RegisterRequest {
   phone: string;
   name: string;
+  /** 注册短信验证码（先调 /auth/sms-code 获取） */
+  verify_code?: string;
   /** 注册身份：demander（客户/会员）或 supplier（司机） */
   role?: string;
   /** 司机注册资料：真实姓名（role=supplier 时必填） */

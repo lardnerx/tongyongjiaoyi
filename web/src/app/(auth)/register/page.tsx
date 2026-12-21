@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuthStore } from "@/lib/auth-store";
@@ -41,6 +41,10 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  // 注册短信验证码（短信仅用于注册）
+  const [smsCode, setSmsCode] = useState("");
+  const [sendingCode, setSendingCode] = useState(false);
+  const [countdown, setCountdown] = useState(0);
   // 司机注册资料（用于审核与后续筛选抢单司机）
   const [realName, setRealName] = useState("");
   const [gender, setGender] = useState<"" | "male" | "female">("");
@@ -57,6 +61,35 @@ export default function RegisterPage() {
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // 验证码重发倒计时
+  useEffect(() => {
+    if (countdown <= 0) return;
+    const timer = setTimeout(() => setCountdown((v) => v - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [countdown]);
+
+  // 获取注册短信验证码（短信仅用于注册）
+  const handleSendCode = async () => {
+    const trimmedPhone = phone.trim();
+    if (!/^1[3-9]\d{9}$/.test(trimmedPhone)) {
+      setError("请输入正确的 11 位大陆手机号");
+      return;
+    }
+    setSendingCode(true);
+    setError(null);
+    try {
+      const resp = await apiClient.post<{ expires_in: number; resend_after: number }>(
+        "/auth/sms-code",
+        { phone: trimmedPhone }
+      );
+      setCountdown(resp?.resend_after ?? 60);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "验证码发送失败，请重试");
+    } finally {
+      setSendingCode(false);
+    }
+  };
 
   // 上传司机证件照片（注册前调用，无需登录）
   const handleDocSelect = async (kind: string, file?: File) => {
@@ -96,6 +129,10 @@ export default function RegisterPage() {
     // 中国大陆手机号：1 开头、第二位 3-9、共 11 位
     if (!/^1[3-9]\d{9}$/.test(trimmedPhone)) {
       setError("请输入正确的 11 位大陆手机号");
+      return;
+    }
+    if (!/^\d{6}$/.test(smsCode.trim())) {
+      setError("请输入 6 位短信验证码");
       return;
     }
     if (!role) {
@@ -167,6 +204,7 @@ export default function RegisterPage() {
         phone: trimmedPhone,
         name,
         password,
+        verify_code: smsCode.trim(),
         role,
         ...(role === "supplier"
           ? {
@@ -261,15 +299,43 @@ export default function RegisterPage() {
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">手机号</label>
+              <div className="flex gap-2">
+                <Input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={11}
+                  placeholder="请输入 11 位大陆手机号"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
+                  disabled={loading}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="shrink-0"
+                  onClick={handleSendCode}
+                  disabled={loading || sendingCode || countdown > 0}
+                >
+                  {countdown > 0
+                    ? `${countdown}s 后重发`
+                    : sendingCode
+                      ? "发送中..."
+                      : "获取验证码"}
+                </Button>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">短信验证码</label>
               <Input
-                type="tel"
+                type="text"
                 inputMode="numeric"
-                maxLength={11}
-                placeholder="请输入 11 位大陆手机号"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
+                maxLength={6}
+                placeholder="请输入 6 位验证码"
+                value={smsCode}
+                onChange={(e) => setSmsCode(e.target.value.replace(/\D/g, ""))}
                 disabled={loading}
               />
+              <p className="text-xs text-gray-400">验证码 5 分钟内有效，仅用于注册验证</p>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">密码</label>

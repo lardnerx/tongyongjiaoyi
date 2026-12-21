@@ -143,3 +143,5 @@ web/src/hooks/use-messages.ts
 web/src/types/messages.ts
 src/umcp_core/shared/messaging/__init__.py
 src/umcp_core/shared/messaging/repository.py
+src/umcp_core/shared/notification/sms_channel.py
+src/umcp_core/transport/sms_code.py
