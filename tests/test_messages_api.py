@@ -1,4 +1,4 @@
-"""验证站内信端点（会话创建、发送消息、未读数、权限）。"""
+"""验证站内信端点（会话创建、发送消息、未读数、权限、重启持久化）。"""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ from umcp_core.events.types import EventType
 from umcp_core.server import UMCPServer
 from umcp_core.transport.app import create_app
 from umcp_core.transport.config import TransportConfig
-from umcp_core.transport.routers import messages as messages_router_module
 
 
 @pytest.fixture
@@ -20,14 +19,6 @@ def app_client():
     app = create_app(server, config)
     with TestClient(app) as client:
         yield client, server
-
-
-@pytest.fixture(autouse=True)
-def _clear_message_store():
-    """每个测试前后清空站内信内存存储。"""
-    messages_router_module.reset_message_store()
-    yield
-    messages_router_module.reset_message_store()
 
 
 def _register(client, phone: str, name: str) -> dict:
@@ -210,3 +201,60 @@ def test_send_message_publishes_ws_event(app_client):
     assert payload["conversation_id"] == conv_id
     assert payload["user_id"] == b_id
     assert payload["preview"] == "已到楼下"
+
+
+def test_messages_stored_in_repository(app_client):
+    """消息写入 server.message_repo（生产为数据库表），不再依赖路由模块内存变量。"""
+    client, server = app_client
+    a = _register(client, "13900000361", "客户寅")
+    b = _register(client, "13900000362", "司机卯")
+    a_id = _me(client, a)
+    conv_id = client.post(
+        "/api/v1/messages/conversations",
+        json={"peer_user_id": _me(client, b)},
+        headers=a,
+    ).json()["data"]["conversation_id"]
+
+    client.post(
+        f"/api/v1/messages/conversations/{conv_id}/messages",
+        json={"content": "仓储落库检查"},
+        headers=a,
+    )
+
+    assert server.message_repo is not None
+    convs = server.message_repo.list_conversations(a_id)
+    assert len(convs) == 1
+    assert convs[0]["conversation_id"] == conv_id
+    assert convs[0]["last_message"]["content"] == "仓储落库检查"
+
+
+def test_messages_survive_service_restart(app_client):
+    """换一个 server/app 实例（共享仓储，模拟数据库）后历史消息仍在。"""
+    client, server = app_client
+    a = _register(client, "13900000371", "客户辰")
+    b = _register(client, "13900000372", "司机巳")
+    conv_id = client.post(
+        "/api/v1/messages/conversations",
+        json={"peer_user_id": _me(client, b)},
+        headers=a,
+    ).json()["data"]["conversation_id"]
+    client.post(
+        f"/api/v1/messages/conversations/{conv_id}/messages",
+        json={"content": "重启前的消息"},
+        headers=a,
+    )
+
+    # 模拟服务重启：新 server 复用同一仓储（数据库不随进程重启丢失）
+    restarted = UMCPServer()
+    restarted.use_in_memory_repositories()
+    restarted.user_repo = server.user_repo
+    restarted.message_repo = server.message_repo
+    app = create_app(restarted, TransportConfig(jwt_secret="test-secret"))
+    with TestClient(app) as client2:
+        convs = client2.get(
+            "/api/v1/messages/conversations", headers=b
+        ).json()["data"]["items"]
+        assert len(convs) == 1
+        assert convs[0]["conversation_id"] == conv_id
+        assert convs[0]["last_message"]["content"] == "重启前的消息"
+        assert convs[0]["unread_count"] == 1

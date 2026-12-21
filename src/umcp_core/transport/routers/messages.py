@@ -1,10 +1,12 @@
-"""站内信 router：客户与司机之间的私信会话与消息。"""
+"""站内信 router：客户与司机之间的私信会话与消息。
+
+会话与消息通过 UMCPServer.message_repo 存储（生产为 PostgreSQL），
+服务重启后历史消息不会丢失。
+"""
 
 from __future__ import annotations
 
-import threading
-import uuid
-from datetime import datetime, timezone
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
@@ -13,6 +15,10 @@ from umcp_core.core.base import User
 from umcp_core.events.bus import Event
 from umcp_core.events.types import EventType
 from umcp_core.server import UMCPServer
+from umcp_core.shared.messaging.repository import (
+    InMemoryMessageRepository,
+    MessageRepositoryProtocol,
+)
 from umcp_core.transport.deps import get_current_user, get_server
 from umcp_core.transport.errors import (
     IllegalStateError,
@@ -27,18 +33,6 @@ router = APIRouter(prefix="/api/v1/messages", tags=["messages"])
 # 单条消息最大长度
 MAX_CONTENT_LENGTH = 1000
 
-# 内存存储（MVP 阶段，与好友模块一致；服务重启后清空）
-_conversations: dict[str, dict] = {}  # conversation_id -> conversation
-_messages: dict[str, list[dict]] = {}  # conversation_id -> [message]
-_store_lock = threading.RLock()
-
-
-def reset_message_store() -> None:
-    """清空内存存储（测试用）。"""
-    with _store_lock:
-        _conversations.clear()
-        _messages.clear()
-
 
 class CreateConversationModel(BaseModel):
     peer_user_id: str
@@ -50,8 +44,24 @@ class SendMessageModel(BaseModel):
     content: str
 
 
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+def _get_repo(server: UMCPServer) -> MessageRepositoryProtocol:
+    """取站内信仓储；极端情况（未装配仓储）退化为进程内存实现。"""
+    repo = server.message_repo
+    if repo is None:
+        repo = InMemoryMessageRepository()
+        server.message_repo = repo
+    return repo
+
+
+def _iso(value: datetime | None) -> str | None:
+    return value.isoformat() if value is not None else None
+
+
+def _serialize_message(message: dict) -> dict:
+    """仓储消息转 API 消息（时间转 ISO 字符串）。"""
+    data = dict(message)
+    data["created_at"] = _iso(message.get("created_at"))
+    return data
 
 
 def _user_brief(server: UMCPServer, user_id: str) -> dict:
@@ -67,34 +77,15 @@ def _user_brief(server: UMCPServer, user_id: str) -> dict:
     }
 
 
-def _find_conversation(user_a: str, user_b: str) -> dict | None:
-    """按双方用户查找已存在的会话。"""
-    pair = {user_a, user_b}
-    for conv in _conversations.values():
-        if set(conv["participants"]) == pair:
-            return conv
-    return None
-
-
-def _get_conversation_or_403(conversation_id: str, user_id: str) -> dict:
-    conv = _conversations.get(conversation_id)
+def _get_conversation_or_403(
+    repo: MessageRepositoryProtocol, conversation_id: str, user_id: str
+) -> dict:
+    conv = repo.get_conversation(conversation_id)
     if conv is None:
         raise NotFoundError(message="会话不存在")
     if user_id not in conv["participants"]:
         raise PermissionDeniedError(message="只能查看自己的会话")
     return conv
-
-
-def _unread_count(conversation: dict, user_id: str) -> int:
-    """统计某人未读消息数（对方发送且晚于自己最后阅读时间）。"""
-    read_at = conversation["read_at"].get(user_id)
-    count = 0
-    for msg in _messages.get(conversation["conversation_id"], []):
-        if msg["sender_id"] == user_id:
-            continue
-        if read_at is None or msg["created_at"] > read_at:
-            count += 1
-    return count
 
 
 @router.post("/conversations", response_model=Envelope)
@@ -114,26 +105,7 @@ async def create_conversation(
     if repo is not None and repo.find_by_id(peer) is None:
         raise NotFoundError(message="对方用户不存在")
 
-    with _store_lock:
-        conv = _find_conversation(me, peer)
-        if conv is None:
-            conversation_id = f"conv_{uuid.uuid4().hex[:12]}"
-            now = _now()
-            conv = {
-                "conversation_id": conversation_id,
-                "participants": [me, peer],
-                "task_id": req.task_id or None,
-                "created_at": now,
-                "updated_at": now,
-                "read_at": {me: now, peer: now},
-            }
-            _conversations[conversation_id] = conv
-            _messages[conversation_id] = []
-        elif req.task_id and not conv.get("task_id"):
-            # 后续通过某个订单进入时补上关联订单
-            conv["task_id"] = req.task_id
-            conv["updated_at"] = _now()
-
+    conv = _get_repo(server).get_or_create_conversation(me, peer, req.task_id or None)
     return ok(
         {
             "conversation_id": conv["conversation_id"],
@@ -149,39 +121,36 @@ async def list_conversations(
 ) -> Envelope:
     """我的会话列表（按最近消息倒序）。"""
     me = current_user.user_id
-    with _store_lock:
-        items = []
-        for conv in _conversations.values():
-            if me not in conv["participants"]:
-                continue
-            peer_id = next(p for p in conv["participants"] if p != me)
-            messages = _messages.get(conv["conversation_id"], [])
-            items.append(
-                {
-                    "conversation_id": conv["conversation_id"],
-                    "task_id": conv.get("task_id"),
-                    "peer": _user_brief(server, peer_id),
-                    "last_message": messages[-1] if messages else None,
-                    "unread_count": _unread_count(conv, me),
-                    "updated_at": conv["updated_at"],
-                }
-            )
-        items.sort(key=lambda item: item["updated_at"], reverse=True)
+    items = []
+    for conv in _get_repo(server).list_conversations(me):
+        peer_id = next(p for p in conv["participants"] if p != me)
+        last_message = conv.get("last_message")
+        items.append(
+            {
+                "conversation_id": conv["conversation_id"],
+                "task_id": conv.get("task_id"),
+                "peer": _user_brief(server, peer_id),
+                "last_message": (
+                    _serialize_message(last_message) if last_message else None
+                ),
+                "unread_count": conv.get("unread_count", 0),
+                "updated_at": _iso(conv["updated_at"]),
+            }
+        )
     return ok({"items": items})
 
 
 @router.get("/unread-count", response_model=Envelope)
 async def get_unread_count(
     current_user: User = Depends(get_current_user),
+    server: UMCPServer = Depends(get_server),
 ) -> Envelope:
     """全部会话未读消息总数（导航角标用）。"""
     me = current_user.user_id
-    with _store_lock:
-        total = sum(
-            _unread_count(conv, me)
-            for conv in _conversations.values()
-            if me in conv["participants"]
-        )
+    total = sum(
+        conv.get("unread_count", 0)
+        for conv in _get_repo(server).list_conversations(me)
+    )
     return ok({"count": total})
 
 
@@ -190,15 +159,21 @@ async def list_messages(
     conversation_id: str,
     limit: int = Query(default=100, ge=1, le=200),
     current_user: User = Depends(get_current_user),
+    server: UMCPServer = Depends(get_server),
 ) -> Envelope:
     """会话消息（按时间正序返回最近 limit 条），读取后自动标记已读。"""
     me = current_user.user_id
-    with _store_lock:
-        conv = _get_conversation_or_403(conversation_id, me)
-        messages = _messages.get(conversation_id, [])[-limit:]
-        # 进入会话即视为已读
-        conv["read_at"][me] = _now()
-    return ok({"items": messages, "task_id": conv.get("task_id")})
+    repo = _get_repo(server)
+    conv = _get_conversation_or_403(repo, conversation_id, me)
+    messages = repo.list_messages(conversation_id, limit)
+    # 进入会话即视为已读
+    repo.mark_read(conversation_id, me)
+    return ok(
+        {
+            "items": [_serialize_message(m) for m in messages],
+            "task_id": conv.get("task_id"),
+        }
+    )
 
 
 @router.post("/conversations/{conversation_id}/messages", response_model=Envelope)
@@ -216,18 +191,9 @@ async def send_message(
     if len(content) > MAX_CONTENT_LENGTH:
         raise ValidationError(message=f"消息不能超过 {MAX_CONTENT_LENGTH} 字")
 
-    with _store_lock:
-        conv = _get_conversation_or_403(conversation_id, me)
-        message = {
-            "message_id": f"msg_{uuid.uuid4().hex[:12]}",
-            "conversation_id": conversation_id,
-            "sender_id": me,
-            "content": content,
-            "created_at": _now(),
-        }
-        _messages.setdefault(conversation_id, []).append(message)
-        conv["updated_at"] = message["created_at"]
-        conv["read_at"][me] = message["created_at"]
+    repo = _get_repo(server)
+    conv = _get_conversation_or_403(repo, conversation_id, me)
+    message = repo.append_message(conversation_id, me, content)
 
     # payload.user_id 指向接收方，用于 WebSocket 推送到对方
     peer_id = next(p for p in conv["participants"] if p != me)
@@ -244,4 +210,4 @@ async def send_message(
             },
         )
     )
-    return ok(message)
+    return ok(_serialize_message(message))

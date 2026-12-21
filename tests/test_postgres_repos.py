@@ -813,3 +813,66 @@ class TestPostgresReviewRepository:
         assert len(rows) == 1
         assert rows[0]["comment"] == "重启前"
 
+
+class TestPostgresMessageRepository:
+    """站内信仓储：会话与消息落库，重启后仍可读取。"""
+
+    def test_bundle_provides_message_repo(self, pg_bundle):
+        from umcp_core.shared.messaging.repository import PostgresMessageRepository
+
+        assert isinstance(pg_bundle.message_repo, PostgresMessageRepository)
+
+    def test_get_or_create_conversation_is_idempotent(self, pg_bundle):
+        repo = pg_bundle.message_repo
+        first = repo.get_or_create_conversation("u1", "u2", task_id="task_1")
+        # 双方顺序颠倒也应复用同一会话，并补上关联订单
+        second = repo.get_or_create_conversation("u2", "u1")
+
+        assert second["conversation_id"] == first["conversation_id"]
+        assert second["task_id"] == "task_1"
+
+    def test_send_list_and_unread(self, pg_bundle):
+        repo = pg_bundle.message_repo
+        conv = repo.get_or_create_conversation("u1", "u2")
+        conv_id = conv["conversation_id"]
+
+        repo.append_message(conv_id, "u1", "师傅您好，我在小区南门")
+
+        # 接收方（u2）未读 1，发送方（u1）未读 0
+        convs_u2 = repo.list_conversations("u2")
+        assert len(convs_u2) == 1
+        assert convs_u2[0]["unread_count"] == 1
+        assert convs_u2[0]["last_message"]["content"] == "师傅您好，我在小区南门"
+        assert repo.list_conversations("u1")[0]["unread_count"] == 0
+
+        # 读取后未读清零
+        messages = repo.list_messages(conv_id)
+        assert len(messages) == 1
+        repo.mark_read(conv_id, "u2")
+        assert repo.list_conversations("u2")[0]["unread_count"] == 0
+
+        # 双向回复
+        repo.append_message(conv_id, "u2", "收到，五分钟后到")
+        assert repo.list_conversations("u1")[0]["unread_count"] == 1
+        assert [m["content"] for m in repo.list_messages(conv_id)] == [
+            "师傅您好，我在小区南门",
+            "收到，五分钟后到",
+        ]
+
+    def test_messages_survive_new_repository_instance(self, pg_bundle):
+        """模拟服务重启：新仓储实例仍可读到会话与历史消息。"""
+        from umcp_core.shared.messaging.repository import PostgresMessageRepository
+
+        conv = pg_bundle.message_repo.get_or_create_conversation("u1", "u2", "task_1")
+        pg_bundle.message_repo.append_message(conv["conversation_id"], "u1", "重启前的消息")
+
+        restarted = PostgresMessageRepository(pg_bundle.SessionFactory)
+        convs = restarted.list_conversations("u2")
+        assert len(convs) == 1
+        assert convs[0]["conversation_id"] == conv["conversation_id"]
+        assert convs[0]["task_id"] == "task_1"
+        assert convs[0]["last_message"]["content"] == "重启前的消息"
+        assert convs[0]["unread_count"] == 1
+        assert restarted.list_messages(conv["conversation_id"])[0]["content"] == "重启前的消息"
+
+

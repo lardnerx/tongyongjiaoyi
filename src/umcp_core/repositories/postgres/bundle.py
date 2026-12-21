@@ -14,6 +14,11 @@ from umcp_core.repositories.postgres.resource_repo import PostgresResourceReposi
 from umcp_core.repositories.postgres.task_repo import PostgresTaskRepository
 from umcp_core.repositories.postgres.trust_repo import PostgresTrustRepository
 from umcp_core.repositories.postgres.user_repo import PostgresUserRepository
+from umcp_core.shared.messaging.repository import (  # noqa: F401  导入以注册建表元数据
+    ConversationModel,
+    MessageModel,
+    PostgresMessageRepository,
+)
 from umcp_core.shared.rules.models import (  # noqa: F401  导入以注册建表元数据
     BusinessRuleHistoryModel,
     BusinessRuleModel,
@@ -26,6 +31,11 @@ from umcp_core.shared.notification.repository import (  # noqa: F401  导入以�
 from umcp_core.shared.rules.repository import PostgresRuleRepository
 from umcp_core.shared.payment.repository import PostgresPaymentRepository
 from umcp_core.shared.review.repository import PostgresReviewRepository
+from umcp_core.shared.messaging.repository import (  # noqa: F401  导入以注册建表元数据
+    ConversationModel,
+    MessageModel,
+    PostgresMessageRepository,
+)
 
 
 class PostgresRepositoryBundle:
@@ -68,6 +78,7 @@ class PostgresRepositoryBundle:
         self.payment_repo = PostgresPaymentRepository(self.SessionFactory)
         self.notification_repo = PostgresNotificationRepository(self.SessionFactory)
         self.review_repo = PostgresReviewRepository(self.SessionFactory)
+        self.message_repo = PostgresMessageRepository(self.SessionFactory)
 
     @contextmanager
     def transaction(self) -> Session:
