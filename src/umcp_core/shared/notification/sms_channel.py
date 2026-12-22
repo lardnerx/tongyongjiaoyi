@@ -161,7 +161,10 @@ class SmsChannel(NotificationChannel):
         if not self._production:
             logger.warning("[SMS][DEV] 注册验证码 phone=%s code=%s", phone, code)
             return
-        content = f"您的注册验证码是 {code}，{ttl_minutes} 分钟内有效，请勿向他人泄露。"
+        # 互亿无线要求正文自带签名【签名】，否则运营商侧不投递
+        content = f"您的验证码是：{code}，{ttl_minutes}分钟内有效，请勿泄露。"
+        if self._sign:
+            content = f"【{self._sign}】{content}"
         if self._provider == _PROVIDER_IHUYI:
             self._send_code_via_ihuyi(phone, content)
         else:
@@ -269,7 +272,11 @@ class SmsChannel(NotificationChannel):
         if extra:
             content += " " + " ".join(extra)
 
-        return content.strip()
+        # 互亿无线要求正文自带签名【签名】，否则运营商侧不投递
+        content = content.strip()
+        if self._sign and not content.startswith("【"):
+            content = f"【{self._sign}】{content}"
+        return content
 
     def _send_via_ihuyi(self, phone: str, notification: Notification, params: dict) -> None:
         """生产模式：调用互亿无线短信 API。"""
