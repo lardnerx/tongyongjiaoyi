@@ -37,8 +37,8 @@ from umcp_core.shared.notification.base import NotificationChannel, Notification
 
 logger = logging.getLogger(__name__)
 
-# 互亿无线短信 API 地址
-_IHUYI_SMS_ENDPOINT = "http://106.ihuyi.com/webservice/sms.php?method=Submit"
+# 互亿无线短信 API 地址（官方新版 HTTPS 接口；旧版 HTTP 接口已废弃且明文传输密钥）
+_IHUYI_SMS_ENDPOINT = "https://api.ihuyi.com/sms/Submit.json"
 
 # 阿里云短信 API 地址
 _ALIYUN_SMS_ENDPOINT = "https://dysmsapi.aliyuncs.com"
