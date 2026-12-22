@@ -36,8 +36,13 @@ export function middleware(request: NextRequest) {
   const isSupplier = activeRole === "supplier";
 
   // 已登录访问登录页 → 司机进接单大厅，客户进服务列表
-  // （首页保持可访问，便于查看介绍后再进入体验）
-  if (authToken && isPublicPath && !isHome) {
+  // 注册页除外：已登录用户也可进入注册页（点击「立即注册」会先退出当前账号）
+  const loggedInRedirectPaths = ["/login", "/forgot-password", "/reset-password"];
+  if (
+    authToken &&
+    !isHome &&
+    loggedInRedirectPaths.some((p) => pathname.startsWith(p))
+  ) {
     return NextResponse.redirect(
       new URL(isSupplier ? "/escort/coach" : "/services", request.url)
     );

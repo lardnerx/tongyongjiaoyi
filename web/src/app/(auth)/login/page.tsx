@@ -14,7 +14,7 @@ import type { TokenResponse, UserInfo, LoginRequest } from "@/types/api";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { setTokens, setUser } = useAuthStore();
+  const { setTokens, setUser, logout } = useAuthStore();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -135,7 +135,11 @@ export default function LoginPage() {
           </form>
           <div className="mt-4 text-center text-sm text-gray-500">
             还没有账号？{" "}
-            <Link href="/register" className="text-blue-500 hover:underline">
+            <Link
+              href="/register"
+              onClick={() => logout()}
+              className="text-blue-500 hover:underline"
+            >
               立即注册
             </Link>
           </div>
